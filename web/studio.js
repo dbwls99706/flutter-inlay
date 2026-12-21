@@ -171,6 +171,7 @@ async function assembleUI(unfold=false){
     if(unfold)switchState(1)
   }catch(e){
     if(ticket!==sequence)return;
+    $('live').classList.remove('loading');
     $('running').textContent='입력 확인';notice((e.message||String(e))+(model?' 이전 결과를 표시하고 있어요.':''))
   }
 }

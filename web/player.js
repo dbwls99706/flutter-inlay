@@ -209,6 +209,7 @@ function switchState(goal,instant=false){
   frame(started)
 }
 function mount(next){
+  $('live').classList.remove('loading');
   halt();idx=0;elapsed=0;selected=-1;state=0;model=next;isMoving=false;cancelAnimationFrame(raf);
   const px=canvas.clientWidth;
   const ratio=model.solid&&px?Math.max(1,Math.min(2,px*(window.devicePixelRatio||1)/model.width)):2;

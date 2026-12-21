@@ -268,3 +268,33 @@ body.zoom{overflow:hidden}
 @media(max-width:446px){.backgroundBar h2{display:none}.backgroundBar{padding:10px}.customBg label{min-width:20px}.customBg input[type=text]{width:62px}.rowTools .ico{display:none}}
 @media(max-width:380px){#autoBg .ico{display:none}#bgs{gap:3px}#track button{min-width:90px}#track small{max-width:42px}.git{display:none}.saves summary{padding-inline:7px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+/* Avoid collisions with the compact embed's player rules. */
+#dots button[aria-current],#dots button[aria-current]:hover{background:transparent;width:22px;transition:none}
+#dots button:before{display:block}
+#track button[aria-grabbed=true]{opacity:.5;user-select:none}
+#live:not(.flow) .stamp{justify-content:space-between}
+#live:not(.flow) #phase{font-family:inherit}
+#timeline{-webkit-appearance:none;appearance:none;height:28px;background:transparent}
+#timeline::-webkit-slider-runnable-track{height:4px;border-radius:8px;background:linear-gradient(to right,var(--pop) var(--progress,0%),#e4e4e0 var(--progress,0%))}
+#timeline::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--pop);margin-top:-5px;box-shadow:0 1px 2px #0001}
+#timeline::-moz-range-track{height:4px;border-radius:6px;background:#e3e3e0}
+#timeline::-moz-range-progress{height:4px;background:var(--pop)}
+#timeline::-moz-range-thumb{background:var(--pop);border:none}
+#samples button{padding:4px;min-width:0}
+#samples img{max-width:100%}
+#samples button[data-index="6"]{background:#f4f1e9}
+#samples button[data-index="6"]:hover{background:#e4dfd3}
+#samples button[data-index="6"][aria-pressed=true]{border-color:var(--pop)}
+#addPanel:focus-within #inputTabs button[aria-pressed=true]{color:#b14115}
+#live.loading .transport{visibility:hidden}
+#live.loading .scene{aspect-ratio:960/470}
+#live.loading .scene #picture{height:100%}
+#live.loading .readout{position:absolute;bottom:80px;background:transparent}
+#live.loading .stamp{visibility:hidden}
+#track{scroll-padding-inline:2px}
+@media(max-width:600px){
+ .samples{gap:4px}
+ .saves #demos .pop{right:-50px}
+ .customBg:focus-within input[type=text]{font-size:16px;width:82px}
+}
+@media(max-width:380px){.backgroundBar{gap:6px}}

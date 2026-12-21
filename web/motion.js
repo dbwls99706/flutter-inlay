@@ -169,6 +169,11 @@ function applyPlan(plan,goal,f){
     mixInk[i]=k<.5?[old,alpha*percent(1-3*k)]:[goal,percent(3*k-2)]
   }
 }
+function positionBar(){
+  const bar=$('timeline');
+  bar.value=Math.round(1000*currentStop);
+  bar.style.setProperty('--progress',100*currentStop/Math.max(1,model.names.length-1)+'%')
+}
 function flowHUD(){
   const n=model.names.length;
   $('spread').hidden=!model.solid||n<2;
@@ -204,7 +209,7 @@ function jump(which,instant=false){
   const start=performance.now();isMoving=true;state=goal;flowHUD();
   function step(now){
     let v=duration?percent((now-start)/duration):1;
-    applyPlan(plan,goal,partial+v*(1-partial));currentStop=origin+v*(goal-origin);$('timeline').value=Math.round(1000*currentStop);
+    applyPlan(plan,goal,partial+v*(1-partial));currentStop=origin+v*(goal-origin);positionBar();
     paint();
     if(v<1)raf=requestAnimationFrame(step);
     else{
@@ -223,7 +228,7 @@ function seekFlow(progress){
     if(shuttle?.a!==a){setStill(a);shuttle={a,plan:movePlan(a+1)}}
     applyPlan(shuttle.plan,a+1,f)
   }
-  state=Math.round(t);currentStop=t;flowHUD();$('timeline').value=Math.round(t*1000);paint()
+  state=Math.round(t);currentStop=t;flowHUD();positionBar();paint()
 }
 function resetFlow(){
   clearTimeout(timerID);looping=false;shuttle=null;inks=[];lines=[];mixInk=[];pigments=[];
@@ -241,7 +246,7 @@ function resetFlow(){
     const b=document.createElement('button');b.type='button';b.title=model.names[k];b.setAttribute('aria-label',model.names[k]+' 보기');b.onclick=()=>jump(k);
     $('dots').appendChild(b)
   }
-  setStill(0);$('timeline').value=0;
+  setStill(0);positionBar();
   looping=model.auto&&model.names.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches;queueNext()
 }
 $('nextForm').onclick=()=>jump(state+1);$('prevForm').onclick=()=>jump(state-1);
