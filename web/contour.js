@@ -77,7 +77,7 @@ function stampMenuPiece(ctx,m,image,t){
 // coverage on transparent layers so shared edges don't produce dark seams.
 function menuLayers(m,image){
   if(menuLayerCache.has(image))return menuLayerCache.get(image);
-  const ink=menuInk(image);
+  // Draw the SVG directly at rest. The cached bitmap is only for motion.
   const layers=m.buttonsXY.map(([x,y,w,h],i)=>{
     const canvas=document.createElement('canvas'),size=768;
     const span=Math.max(w,h),scale=size/span,left=x-span/2,top=y-span/2;
@@ -89,7 +89,7 @@ function menuLayers(m,image){
       if(slot!==i)continue;
       const a=r*Math.PI/2,c=Math.cos(a)*scale,s=Math.sin(a)*scale;
       ctx.save();ctx.setTransform(c,s,-s,c,(u-left)*scale,(v-top)*scale);
-      stampMenuPiece(ctx,m,ink,t);ctx.restore()
+      stampMenuPiece(ctx,m,image,t);ctx.restore()
     }
     return {canvas,left,top,span}
   });

@@ -159,12 +159,12 @@ async function assembleUI(unfold=false){
     if(ticket!==sequence)return;
     const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
-    const customFit=['menuCut','allMenu'].includes($('method').value)&&axis!=='free'&&slots===3&&art.safe&&!art.strip&&!art.butterfly&&
+    const customFit=$('method').value==='menuCut'&&axis!=='free'&&slots===3&&art.safe&&!art.strip&&!art.butterfly&&
       config().every((o,i)=>!o.raw&&o.icon===['작업','재생','코드'][i]);
     if(customFit){
-      next=await adaptiveMenu(art,buttonList,ticket,targets,$('method').value==='allMenu');
+      next=await adaptiveMenu(art,buttonList,ticket,targets);
       if(ticket!==sequence)return
-    }else if(['menuCut','allMenu','strictMenu'].includes($('method').value)){
+    }else if(['menuCut','strictMenu'].includes($('method').value)){
       if(art.butterfly&&slots===3&&targets.every(t=>t.panes?.length===8)){
         next=largePieces(compiled,art,targets,buttonList,false,axis,24,true);
         if(!next.exact)next=null
@@ -198,9 +198,7 @@ async function assembleUI(unfold=false){
     $('adaptiveNote').hidden=!next.adaptive;
     if(next.adaptive){
       setCopy('running',()=>tr('원본 SVG · 이동과 회전'));
-      for(const b of $('menuLayouts').children)b.setAttribute('aria-pressed',String(b.dataset.layout===(next.stencil?'menuCut':'allMenu')));
-      setCopy('cutInfo',()=>tr(next.stencil?'로고에서 아이콘을 오려내요. 위에 남은 부분도 한 조각으로 세요.':
-        $('method').value==='menuCut'?'오려낼 공간이 부족해서 전체를 재조립했어요.':'모든 조각을 세 아이콘에 써요. 곡선 주변에 작은 틈이 남을 수 있어요.'));
+      setCopy('cutInfo',()=>tr('세 아이콘에 {0}개, {1}개, {2}개를 사용했어요. 원본의 곡선을 유지해 작은 틈이 남을 수 있어요.',...next.counts));
       setCopy('explain',()=>tr('아이콘마다 실제로 보이는 부분을 기준 모양과 비교해요. 반투명한 가장자리도 계산에 포함해요.'));
       $('fitValues').replaceChildren(...next.fit.map((v,i)=>{
         const span=el('span'),label=el('span',{id:'fitLabel'+i}),value=el('strong');
@@ -330,11 +328,6 @@ resolveBackground();
 $('plus').onclick=()=>{if(config().length>=5)return;placements.delete(kind);config().push(pickConfig(['별','좋아요','메일','사람','더하기'][config().length]));editor();assembleUI(true)};
 $('axis').onchange=()=>{$('placing').checked=$('axis').value==='free';assembleUI(true)};
 $('placing').onchange=()=>{placementMode();if(!state)switchState(1)};
-for(const button of $('menuLayouts').children)button.onclick=()=>{
-  if(!ready||!model?.adaptive||button.getAttribute('aria-pressed')==='true')return;
-  $('method').value=button.dataset.layout;
-  methodUI();assembleUI(true)
-};
 $('method').onchange=()=>{
   methodUI();assembleUI(!!state)
 };

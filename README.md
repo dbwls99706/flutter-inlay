@@ -22,10 +22,11 @@ Inlay cuts one set of pieces for the whole sequence. In the default mode each pi
 
 [Try the cloud menu](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=cloud). Choose **Editor → Use my SVG**.
 
-* **Cut out icons** finds room inside the logo for a grid, a play button and two code brackets. It tries several sizes and orientations, splits only the parts that won't fit, and keeps the smallest successful set it finds. For thin strokes it can cut individual sides of outline icons along the stroke. The leftover frame moves above the buttons and counts as one region, even when it contains disconnected marks.
-* **Use all pieces** puts the whole drawing into the three buttons. It also runs when the cutouts won't fit. The solver dissects an enclosing polygon and clips the original SVG to each region. Curves can leave small gaps. This mode can take hundreds of pieces.
+In the standard three-button layout, every moving piece goes into the grid, play triangle or code brackets. The editor lists the three counts in that order. Their sum is the total number of pieces. The SVG export uses the same clip paths from start to finish.
 
-The editor shows a separate IoU for each icon. It compares the visible alpha to a reference silhouette at 768 × 768, excluding the frame. A logo at 65% opacity can score about 65% against an opaque reference. Even when the cut paths match exactly, antialiasing can change the score. A perfect match and a global minimum piece count aren't guaranteed. Both modes keep the same vector clips in the exported SVG. Custom links open in the same tab.
+Straight outlines can go directly to the polygon solver. For curves, the editor tries parallel cuts in two directions at several widths. It folds the ends of the bands by half turns and combines adjacent pieces that make the same move. The bands exist only during planning. During playback each piece translates and rotates as a single unit.
+
+The area checks cover the cut polygons. The separate icon scores compare rendered alpha against each reference at 768 × 768. Curved edges can leave small gaps, and a 65% opaque logo can score about 65% against an opaque reference. Complex artwork can still need hundreds of pieces. The search guarantees neither a perfect visual match nor a global minimum. Custom links open in the same tab.
 
 [Turn the butterfly into 봄](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=spring), the Korean word for spring. Try **24** under **Pieces**, then switch back to **Auto · precise**. Watch the left end of the middle stroke as the pieces settle.
 

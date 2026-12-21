@@ -1,9 +1,8 @@
 // A cut is a vector window into the same immutable SVG in both poses.
 // Alpha and contour proxies guide the search. The ink is always the SVG.
-const stencilPlans=new WeakMap(),fullPlans=new WeakMap();
-async function adaptiveMenu(art,buttons,ticket,targets,all){
-  const curvePlans=all?fullPlans:stencilPlans;
-  if(curvePlans.has(art))return {...curvePlans.get(art),buttons};
+const fullPlans=new WeakMap();
+async function adaptiveMenu(art,buttons,ticket,targets){
+  if(fullPlans.has(art))return {...fullPlans.get(art),buttons};
   const doc=new DOMParser().parseFromString(art.safe,'image/svg+xml'),root=doc.documentElement;
   const box=root.getAttribute('viewBox').trim().split(/[\s,]+/).map(Number);
   const z=1200/Math.max(box[2],box[3]);
@@ -19,21 +18,34 @@ async function adaptiveMenu(art,buttons,ticket,targets,all){
   const texture='data:image/svg+xml;base64,'+btoa(data);
   const im=new Image();
   await new Promise((ok,fail)=>{im.onload=ok;im.onerror=()=>fail(Error('SVG 문법을 확인해 주세요.'));im.src=texture});
-  const stencil=!all&&stencilMenu(im,texture);
-  if(stencil){curvePlans.set(art,stencil);return {...stencil,buttons}}
-  if(fullPlans.has(art))return {...fullPlans.get(art),buttons};
-  const cover=chooseMenuCover(doc,box,menuInk(im));
+  const cover=chooseMenuCover(doc,box,im);
   if(ticket!==sequence)throw Error('이전 계산 중단');
-  const b=boundsOf(cover.rings);
-  // Center on the same integer lattice used by cutIslands.
-  const x=Math.round(b.x*S)/S,y=Math.round(b.y*S)/S;
-  const geometry=groupsOf(mapLoops(cover.rings,([u,v])=>[u-x,v-y]));
-  const plan=await cutMenu({...art,geometry,nominal:false},targets,buttons,'row',ticket);
-  const s=plan.rect[2]/b.w;
-  const rect=[480-x*s,235-y*s,cover.w*s,cover.h*s];
-  const result={tiles:plan.tiles,adaptive:true,rigid:true,outline:true,width:960,height:470,pitch:14,surface:im,texture,rect,
-    windows:plan.metrics,buttonsXY:plan.buttonsXY};
-  result.fit=menuLayers(result,im).map((l,i)=>menuSimilarity(l,plan.references[i]));
+  // Polygonal outlines go through the direct solver so no simplification
+  // can round off a corner. Curves can use the parallel-strip construction.
+  let plan;
+  if(cover.curved!==false&&cover.rings.flat().length<=1500){
+    plan=await rollMenu(cover,ticket)
+  }
+  if(!plan){
+    const proxy=cover.curved?chooseMenuCover(doc,box,im,true):cover;
+    const b=boundsOf(proxy.rings),x=Math.round(b.x*S)/S,y=Math.round(b.y*S)/S;
+    const geometry=groupsOf(mapLoops(proxy.rings,([u,v])=>[u-x,v-y]));
+    const direct=await cutMenu({...art,geometry,nominal:false},targets,buttons,'row',ticket);
+    const s=direct.rect[2]/b.w;
+    plan={tiles:direct.tiles,rect:[480-x*s,235-y*s,proxy.w*s,proxy.h*s],windows:direct.metrics,
+      buttonsXY:direct.buttonsXY,references:direct.references}
+  }
+  if(ticket!==sequence)throw Error('이전 계산 중단');
+  const {tiles,rect,windows,buttonsXY,references}=plan;
+  const counts=[0,0,0];
+  for(const t of tiles){
+    const j=t[4][1][3];
+    if(![0,1,2].includes(j))throw Error('조각을 맞추지 못했어요.');
+    counts[j]++
+  }
+  if(counts.includes(0))throw Error('조각을 맞추지 못했어요.');
+  const result={tiles,adaptive:true,rigid:true,outline:true,width:960,height:470,pitch:14,surface:im,texture,rect,windows,buttonsXY,counts};
+  result.fit=menuLayers(result,im).map((l,i)=>menuSimilarity(l,references[i]));
   fullPlans.set(art,result);
   return {...result,buttons}
 }

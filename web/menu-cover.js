@@ -7,10 +7,14 @@ function menuEnvelope(doc,box,tolerance){
   const paths=[];
   let curved=false,valid=true,size=0;
   for(const node of doc.querySelectorAll('*')){
-    if(['title','desc','metadata'].includes(node.localName))continue;
+    if(node.closest('defs')||['title','desc','metadata','linearGradient','radialGradient','stop'].includes(node.localName))continue;
+    const rotate=node.getAttribute('transform')?.match(/^rotate\(\s*([-+.\d]+)[\s,]+([-+.\d]+)[\s,]+([-+.\d]+)\s*\)$/);
+    const oval=['ellipse','circle'].includes(node.localName);
+    const stroke=node.getAttribute('stroke');
+    const ring=oval&&node.getAttribute('fill')==='none'&&stroke&&stroke!=='none'&&node.hasAttribute('stroke-width')&&!node.hasAttribute('stroke-dasharray');
     if(!['svg','g','path','polygon','rect','circle','ellipse'].includes(node.localName)||
-      ['stroke','transform','mask','filter','clip-path','opacity','fill-opacity','class','display','visibility'].some(key=>node.hasAttribute(key))||
-      node!==root&&node.hasAttribute('style')||node.getAttribute('fill')==='none')return;
+      stroke&&!ring||node.hasAttribute('transform')&&(!rotate||!oval)||['mask','filter','clip-path','class','display','visibility'].some(key=>node.hasAttribute(key))||
+      node!==root&&node.hasAttribute('style')||node.getAttribute('fill')==='none'&&!ring)return;
     if(['svg','g'].includes(node.localName))continue;
     const v=a=>Number(node.getAttribute(a)||0);
     let d=node.getAttribute('d');
@@ -22,7 +26,22 @@ function menuEnvelope(doc,box,tolerance){
     if(['circle','ellipse'].includes(node.localName)){
       const a=v('cx'),b=v('cy'),r=v('r')||v('rx'),s=v('r')||v('ry');
       if(!Number.isFinite(a+b+r+s)||!r||!s)return;
-      d='M'+(a-r)+' '+b+'a'+r+' '+s+' 0 1 0 '+2*r+' 0a'+r+' '+s+' 0 1 0 '+(-2*r)+' 0'
+      const [cx,cy]=fix([a,b]),offset=ring?v('stroke-width')/2:0;
+      if(ring&&(r!==s||!(offset>0)))return;
+      for(const side of ring?[1,-1]:[1]){
+        const ax=(r+side*offset)*k,ay=(s+side*offset)*k;
+        if(Math.min(ax,ay)<=0)continue;
+        const n=4*Math.max(4,Math.min(72,Math.ceil(.25*Math.PI*Math.sqrt(Math.max(ax,ay)/(2*tolerance)))));
+        const scale=side>0?1/Math.cos(Math.PI/n):1;
+        const center=rotate?fix([+rotate[2],+rotate[3]]):[0,0];
+        const points=Array.from({length:n},(_,i)=>{
+          const angle=2*Math.PI*(i+(side>0 ? .5 : 0))/n;
+          const p=[cx+ax*scale*Math.cos(angle),cy+ay*scale*Math.sin(angle)];
+          return rotate?plus(center,turn([p[0]-center[0],p[1]-center[1]],+rotate[1]*Math.PI/180)):p
+        });
+        paths.push(side>0?points:points.reverse())
+      }
+      curved=true;continue
     }
     if(!d)return;
     const path=SvgPath(d).abs().unshort(),rings=[],hulls=[];
@@ -111,7 +130,8 @@ function expandedMenu(rings,amount){
   offset.Execute(out,amount*S);
   return out.map(xy)
 }
-function chooseMenuCover(doc,box,ink){
+function chooseMenuCover(doc,box,im,coarse=false){
+  const ink=menuInk(im);
   const w=ink.width,h=ink.height,k=1000/Math.max(...box.slice(2)),W=k*box[2],H=k*box[3];
   const pixels=ink.getContext('2d').getImageData(0,0,w,h).data;
   function encloses(rings,margin){
@@ -129,10 +149,10 @@ function chooseMenuCover(doc,box,ink){
   }
   // Prefer the coarsest enclosure within the area budget. Measure the
   // budget against a much finer outline, independently of SVG opacity.
-  const fine=menuEnvelope(doc,box,.12);
+  const fine=menuEnvelope(doc,box,.15);
   if(fine?.rings.length){
     let chosen=fine;
-    if(fine.curved){
+    if(fine.curved&&coarse){
       const area=massOf(fine.rings);
       for(const t of [24,16,12,9,7,5,4,3,2,1,.5]){
         const trial=menuEnvelope(doc,box,t);
@@ -143,12 +163,16 @@ function chooseMenuCover(doc,box,ink){
     }
     if(encloses(chosen.rings,1.5))return chosen
   }
-  const tolerance=2;
-  const traced=traceGeometry({texture:ink,tolerance}).flat();
-  for(const margin of [tolerance+.25,2*tolerance+1]){
-    const rings=booleanCut(mapLoops(expandedMenu(traced,margin),([x,y])=>[x*W/w,y*H/h]),
+  const enlarged=document.createElement('canvas');
+  enlarged.width=w*2;enlarged.height=h*2;
+  enlarged.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,w*2,h*2);
+  const tolerance=1.65;
+  const traced=traceGeometry({texture:enlarged,tolerance}).flat();
+  enlarged.width=enlarged.height=1;
+  for(const margin of [tolerance+.12,tolerance+1,2*tolerance+2]){
+    const rings=booleanCut(mapLoops(expandedMenu(traced,margin),([x,y])=>[x*W/(2*w),y*H/(2*h)]),
       [[[0,0],[W,0],[W,H],[0,H]]],0);
-    if(rings.length&&encloses(rings,0))return {rings,w:W,h:H}
+    if(rings.length&&encloses(rings,0))return {rings,w:W,h:H,raster:true}
   }
   throw Error('윤곽을 추출할 수 없어요.')
 }
