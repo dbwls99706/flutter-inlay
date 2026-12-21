@@ -298,3 +298,7 @@ body.zoom{overflow:hidden}
  .customBg:focus-within input[type=text]{font-size:16px;width:82px}
 }
 @media(max-width:380px){.backgroundBar{gap:6px}}
+
+.sdkLink{display:inline-flex;align-items:center;gap:4px;padding:8px 4px;font:600 13px ui-monospace,monospace}
+.sdkLink:hover,.sdkFooter:hover{color:#b83f07;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1040px) and (min-width:911px), (max-width:560px){.sdkLink{display:none}}

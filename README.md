@@ -4,6 +4,7 @@ A browser editor for turning your artwork into shapes, words and interactive but
 
 <p align="center">
   <a href="https://dbwls99706.github.io/flutter-inlay/"><strong>Open the editor ↗</strong></a> ·
+  <a href="https://dbwls99706.github.io/flutter-inlay/npm/">React &amp; JavaScript ↗</a> ·
   <a href="https://dbwls99706.github.io/flutter-inlay/motion.svg">Watch the exported SVG</a> ·
   <a href="./README.ko.md">한국어 가이드</a>
 </p>
@@ -18,6 +19,69 @@ A browser editor for turning your artwork into shapes, words and interactive but
 Inlay cuts one set of pieces for the whole sequence. In the default mode each piece keeps its outline as it moves and rotates. Scrub the timeline and follow a single triangle from one wing to the tip of the star.
 
 The [editor](https://dbwls99706.github.io/flutter-inlay/) runs in your browser. Your artwork and fonts stay on your device. To work offline, [download the single HTML file](https://github.com/dbwls99706/flutter-inlay/raw/refs/heads/main/docs/index.html) and open it in a browser.
+
+## Two SVGs on your own site
+
+[Try the package and copy the code](https://dbwls99706.github.io/flutter-inlay/npm/) · [React example](./examples/react/App.jsx) · [Plain HTML](./examples/vanilla/index.html) · [TypeScript API](./sdk/index.d.ts)
+
+Put [butterfly.svg](./docs/npm/butterfly.svg) and [spark.svg](./docs/npm/spark.svg) in your public directory or substitute two URLs of your own. Install the versioned npm archive hosted on GitHub Pages. This release is distributed by URL.
+
+```sh
+npm install https://dbwls99706.github.io/flutter-inlay/npm/flutter-inlay-0.1.0.tgz
+```
+
+### React 18 or later
+
+```jsx
+import { Inlay } from 'flutter-inlay/react'
+
+export default function Hero() {
+  return <Inlay from="/butterfly.svg" to="/spark.svg" />
+}
+```
+
+The component accepts standard div styling, a controller `ref`, `onReady(player)` and `onError(error)`. The animation starts on the client. Set `autoplay={false}` and call `ref.current?.toggle()` from a button for a one-way transition. React cleans up on unmount. In Next.js, put event callbacks and refs in a client component.
+
+### Vanilla JavaScript
+
+Add `<div id="hero"></div>` to the page. In a project with a bundler, import the dependency-free core.
+
+```js
+import { createInlay } from 'flutter-inlay'
+
+const hero = createInlay('#hero', {
+  from: '/butterfly.svg',
+  to: '/spark.svg'
+})
+```
+
+Use `await hero.ready` to handle loading errors and inspect `hero.pieceCount` or `hero.fit`. Call `hero.pause()`, `hero.play()`, `hero.toggle()` or `hero.seek(0.5)` to control playback. When removing the section in a single-page app, call `hero.destroy()` to cancel outstanding work and release the canvas.
+
+### Plain HTML without a build step
+
+```html
+<div id="hero"></div>
+<script type="module">
+  import { createInlay } from 'https://dbwls99706.github.io/flutter-inlay/npm/v0.1.0/index.js'
+  createInlay('#hero', { from: '/butterfly.svg', to: '/spark.svg' })
+</script>
+```
+
+### Options shared by both APIs
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `from`, `to` | Required | URL string, URL object, SVG markup, SVG element, File or Blob. Maximum 4 MiB per SVG. |
+| `duration`, `hold` | `1150`, `1800` | Milliseconds per movement and pause between shapes. |
+| `autoplay`, `loop` | `true`, `true` | Play automatically and alternate between the shapes. |
+| `pieces` | `'auto'` | Choose a layout by fit and piece count. A fixed 6 to 48 can sacrifice coverage. |
+| `background` | `'auto'` | Use contrast scoring, `'transparent'` or a CSS color. |
+| `color` | `'source'` | Carry original pixels or use `'scene'` for color interpolation per piece. |
+| `stripBackground` | `false` | Remove a contiguous solid margin on both images. |
+| `respectReducedMotion` | `true` | Disable autoplay and jump directly to the other shape on manual play if reduced motion is set. |
+| `label` | Omitted | Give meaningful artwork an accessible name. Decorative canvases are hidden from screen readers. |
+
+The player loads its solver on demand and renders into a responsive canvas. It pauses work while the page is hidden or the canvas is offscreen. SVGs need a viewBox or dimensions. Use standalone artwork with outlined text. Remote servers must allow CORS. Serve over HTTP(S). On sites with a Content Security Policy, allow the chosen module and SVG origins, Blob images, WebAssembly compilation and Blob workers for background calculation. If workers are unavailable the solver runs on the main thread. Complex shapes can cost more time and memory.
 
 ## Try it in 30 seconds
 

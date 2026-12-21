@@ -52,3 +52,14 @@ Run `node test/speed.cjs` after building. To compare an earlier build, pass its 
 - Use a keyboard to add a target and play the transition. Check the same flow at a narrow viewport width.
 - Describe the visible change and list the checks you ran. For a geometry fix, include the input, piece count and measured fit. For a UI change, include a screenshot when it helps reproduce the behavior.
 - Keep generated test captures and machine-specific settings out of the commit. Include third-party notices with any new dependency.
+
+## Work on the npm package
+
+Run `npm ci` from the repository root using Node.js 24.15+ and Python 3.10+. The root install includes React and TypeScript for testing. The packaged vanilla entry point has no runtime dependencies.
+
+- `npm test` builds the package and runs its public API through SSR, React StrictMode, worker and main-thread execution, real canvas pixels, playback, invalid input and cleanup.
+- `npm run build` assembles the solver and motion engine from `web/` and `sdk/`. Generated intermediate modules stay out of Git.
+- `npm run pack:site` creates the versioned installation archive in `docs/npm/`. Check `npm pack --dry-run` for the file list. Install the tarball in a clean consumer project before release.
+- Serve `docs/` over HTTP and open `/npm/` for the live integration demo. Keep the version, entry points, install command and demo URLs in sync. Use a new version for every release so existing tarball integrity hashes and deployed embeds stay valid.
+
+React is an optional peer. The integration tests import the package through its public exports, so they run against the same minified modules that ship to consumers.

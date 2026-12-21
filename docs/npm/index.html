@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flutter Inlay · React와 바닐라 JS로 만드는 SVG 애니메이션</title>
+<meta name="description" content="두 SVG를 이동과 회전만으로 재조립하는 웹 애니메이션을 직접 재생하고, React와 바닐라 JavaScript 예제 코드를 복사하세요.">
+<meta name="theme-color" content="#f5f5f3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20aria-hidden%3D%22true%22%20width%3D%2234%22%20height%3D%2232%22%20viewBox%3D%220%200%2034%2032%22%3E%3Cpath%20fill%3D%22%23ff7b35%22%20d%3D%22M1%200L16%2016%202%2011ZM33%200L18%2016%2032%2011Z%22/%3E%3Cpath%20fill%3D%22%23f35624%22%20d%3D%22M2%2011L16%2016%207%2016ZM32%2011L18%2016%2027%2016Z%22/%3E%3Cpath%20fill%3D%22%23f47031%22%20d%3D%22M4%2019L16%2017%208%2030ZM30%2019L18%2017%2026%2030Z%22/%3E%3Cpath%20fill%3D%22%23cf3c1a%22%20d%3D%22M4%2019L16%2017%206%2024ZM30%2019L18%2017%2028%2024Z%22/%3E%3C/svg%3E">
+<style>
+:root{font:15px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#202222;background:#f5f5f3;letter-spacing:-.025em;word-break:keep-all;--line:#e1e2df;--accent:#bd4211;--muted:#606566;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;--stage:#161818}
+*{box-sizing:border-box}
+body,figure,h1,h2,p,pre{margin:0}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+a,button,input{touch-action:manipulation}
+button{font:inherit;letter-spacing:inherit;cursor:pointer;padding:0;border:0;color:inherit;background:none}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #267de6;outline-offset:3px}
+[hidden]{display:none!important}
+svg{flex-shrink:0;vertical-align:middle}
+.wrap{width:min(1160px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,.brand,.btn,.playback,.heading,.choices,.actions,.downloads,.files,footer{display:flex;align-items:center}
+nav{height:70px;gap:24px;font-size:14px;font-weight:600}
+.brand{margin-right:auto;gap:7px;letter-spacing:-.055em;font:720 21px/1.25 Inter,"Segoe UI",Arial,sans-serif;white-space:nowrap}
+.brand:hover,.btn:hover{text-decoration:none}
+.btn{font-size:13px;gap:7px;justify-content:center;min-height:38px;padding:7px 12px;border:1px solid var(--line);border-radius:9px;font-weight:600;white-space:nowrap;background:white}
+.btn:hover{background:#f4f4f2;border-color:#c6c7c5}
+.btn.dark{color:white;background:#242626;border-color:#242626}
+.btn.dark:hover{background:#3b3c3c}
+.hero{display:grid;grid-template-columns:40% 60%;align-items:center;background:var(--stage);color:#fff;border-radius:22px;margin:clamp(18px,2.6vw,34px) auto 22px;padding:26px 2.5% 26px 4%;overflow:hidden}
+.eyebrow{font:600 13px/1.4 var(--mono);color:#ff9969;letter-spacing:.01em}
+h1{font-size:clamp(30px,3.9vw,50px);letter-spacing:-.067em;font-weight:720;line-height:1.16;margin:20px 0}
+.explain{color:#c3c6c5;font-size:clamp(14px,1.34vw,16px);line-height:1.7;max-width:23em}
+figure{min-width:0;position:relative}
+#hero{width:100%;aspect-ratio:960/470}
+#hero canvas{display:block;width:100%;height:auto}
+.playback{margin:4px 5% 0;gap:14px;padding-top:12px;border-top:1px solid #ffffff29}
+.playback button{color:white;display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;background:#383c3b}
+.playback button:hover:not(:disabled){background:#555}
+.playback input{flex:1;min-width:0;margin:0;accent-color:#ff8040;cursor:pointer;height:36px}
+.playback output{font-size:13px;color:#e8e9e7;white-space:nowrap;font-variant-numeric:tabular-nums}
+#fail{position:absolute;top:40%;text-align:center;width:100%;padding-inline:10px}
+#fail a{text-decoration:underline}
+.setup{display:grid;grid-template-columns:2fr 3fr;gap:22px;align-items:stretch}
+section{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,2vw,26px);min-width:0;box-shadow:0 2px 4px #19151105}
+.heading{gap:10px;margin-bottom:15px;min-height:38px}
+h2{font-weight:700;font-size:19px;line-height:1.4;letter-spacing:-.04em}
+.num{font:600 12px/1 var(--mono);letter-spacing:0;color:var(--accent)}
+.heading button,.actions>.btn{margin-left:auto}
+pre{font:13px/1.65 var(--mono);letter-spacing:-.015em;background:#f5f5f3;padding:16px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:2}
+pre code{font:inherit}
+pre b{font-weight:550;color:#943e97}
+pre i{font-style:normal;color:#1752ac}
+pre strong{font-weight:600;color:#b93c0a}
+.hint,.downloads{color:var(--muted);font-size:14px;margin-top:16px;line-height:1.65}
+.files{gap:8px;flex-wrap:wrap;margin-top:10px}
+.files a{padding:5px 10px 5px 7px;font:12px var(--mono);letter-spacing:0}
+.actions{margin-bottom:12px;gap:4px;flex-wrap:wrap}
+.choices{padding:3px;gap:2px;border-radius:10px;background:#f3f3f1}
+.choices button{min-height:33px;padding:5px 12px;border-radius:8px;color:var(--muted);font-size:13px;font-weight:600}
+.choices button:hover{color:#191919}
+.choices button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #1920201a;color:#202222}
+footer{justify-content:space-between;gap:16px;padding:20px 2px 36px;color:var(--muted);font-size:13px}
+footer a{color:#242626;font-weight:600}
+@media(max-width:930px){
+ .setup{grid-template-columns:39% 1fr;gap:15px}
+ .hero{grid-template-columns:43% 57%;padding-block:34px}
+ .choices button{padding-inline:8px}
+ .files a{font-size:11px}
+}
+@media(max-width:760px){
+ .wrap{width:min(94%,580px)}
+ nav{height:61px;gap:14px}
+ .brand{font-size:18px;gap:4px}
+ .brand svg{width:28px}
+ .hero{grid-template-columns:1fr;padding:26px 5% 18px;margin-block:16px}
+ h1{font-size:clamp(28px,7.4vw,38px);margin:12px 0}
+ .explain{max-width:100%}
+ #hero{margin-block:8px}
+ .playback{margin-inline:0}
+ .setup{grid-template-columns:1fr}
+ footer{flex-wrap:wrap;gap:8px}
+}
+@media(max-width:400px){
+ .wrap{width:94%}
+ nav{gap:11px;font-size:13px}
+ nav .btn{padding-inline:9px}
+ nav .btn svg{display:none}
+ .choices button{padding-inline:7px;font-size:12px}
+ .actions .btn{font-size:12px;padding-inline:8px;gap:4px}
+ .files{gap:6px}
+ pre{font-size:12px;padding:12px}
+ section{padding:15px}
+}
+</style>
+</head>
+<body>
+<header>
+<nav class="wrap" aria-label="Flutter Inlay">
+  <a class="brand" href="../" translate="no"><svg aria-hidden="true" width="34" height="32" viewBox="0 0 34 32"><path fill="#ff7b35" d="M1 0L16 16 2 11ZM33 0L18 16 32 11Z"/><path fill="#f35624" d="M2 11L16 16 7 16ZM32 11L18 16 27 16Z"/><path fill="#f47031" d="M4 19L16 17 8 30ZM30 19L18 17 26 30Z"/><path fill="#cf3c1a" d="M4 19L16 17 6 24ZM30 19L18 17 28 24Z"/></svg>Flutter Inlay</a>
+  <a href="https://github.com/dbwls99706/flutter-inlay">GitHub</a>
+  <a class="btn dark" href="../">편집기<svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+</nav>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <p class="eyebrow" translate="no">flutter-inlay · v0.1.0</p>
+      <h1>SVG 두 개로 만드는<br>로고 애니메이션</h1>
+      <p class="explain">시작과 끝 모양을 정하면 첫 그림을 자동으로 나눠요. 조각마다 모양을 유지한 채 움직이고 회전해 다음 그림을 완성해요.</p>
+    </div>
+    <figure aria-label="두 SVG로 만든 애니메이션">
+      <div id="hero"></div>
+      <p hidden id="fail" role="alert">미리보기를 열지 못했어요. <a href="./">다시 시도</a></p>
+      <figcaption class="playback">
+        <button id="play" type="button" disabled aria-label="재생">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+            <path id="triangle" d="M5 2.5 16 9 5 15.5Z"/>
+            <path id="pause" hidden d="M4 3h3.5v12H4zM10.5 3H14v12h-3.5z"/>
+          </svg>
+        </button>
+        <input id="seek" type="range" min="0" max="1000" value="0" disabled aria-label="나비에서 별로 변하는 위치">
+        <output id="count">조각 계산 중…</output>
+      </figcaption>
+    </figure>
+  </div>
+  <div class="setup">
+    <section aria-labelledby="install">
+      <div class="heading">
+        <span aria-hidden="true" class="num">01</span>
+        <h2 id="install">패키지 설치</h2>
+        <button class="btn" type="button" data-copy="command" aria-label="설치 명령 복사"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg><span>복사</span></button>
+      </div>
+      <pre id="command"><code><strong>npm install</strong> https://dbwls99706.github.io/flutter-inlay/npm/flutter-inlay-0.1.0.tgz</code></pre>
+      <p class="hint">프로젝트 폴더에서 위 명령을 실행하세요. HTML에서 바로 쓸 때는 설치를 건너뛰세요.</p>
+      <p class="downloads">예제 SVG 두 개를 내려받아 사이트의 루트 경로에 두세요.</p>
+      <div class="files">
+        <a href="./butterfly.svg" download class="btn"><img src="./butterfly.svg" alt="" width="24" height="24">butterfly.svg <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
+        <a href="./spark.svg" download class="btn"><img src="./spark.svg" alt="" width="24" height="24">spark.svg <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
+      </div>
+    </section>
+    <section aria-labelledby="embed">
+      <div class="heading">
+        <span aria-hidden="true" class="num">02</span>
+        <h2 id="embed">사이트에 넣기</h2>
+      </div>
+      <div class="actions">
+        <div class="choices" role="group" aria-label="예제 코드 선택">
+          <button aria-pressed="true" type="button" data-example="react">React</button>
+          <button aria-pressed="false" type="button" data-example="vanilla">바닐라 JS</button>
+          <button aria-pressed="false" type="button" data-example="html">HTML</button>
+        </div>
+        <button class="btn" type="button" data-copy="example" aria-label="선택한 코드 복사"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg><span>복사</span></button>
+      </div>
+      <div id="example">
+        <pre id="react"><code><b>import</b> { Inlay } <b>from</b> <i>'flutter-inlay/react'</i>
+
+<b>export default function</b> <strong>Hero</strong>() {
+  <b>return</b> &lt;Inlay from=<i>"/butterfly.svg"</i> to=<i>"/spark.svg"</i> /&gt;
+}</code></pre>
+        <pre id="vanilla" hidden><code><b>import</b> { createInlay } <b>from</b> <i>'flutter-inlay'</i>
+
+<b>const</b> logo = <strong>createInlay</strong>(<i>'#hero'</i>, {
+  from: <i>'/butterfly.svg'</i>,
+  to: <i>'/spark.svg'</i>
+})</code></pre>
+        <pre id="html" hidden><code>&lt;div id=<i>"hero"</i>&gt;&lt;/div&gt;
+&lt;script type=<i>"module"</i>&gt;
+  <b>import</b> { createInlay } <b>from</b> <i>'https://dbwls99706.github.io/flutter-inlay/npm/v0.1.0/index.js'</i>
+
+  <strong>createInlay</strong>(<i>'#hero'</i>, {
+    from: <i>'/butterfly.svg'</i>,
+    to: <i>'/spark.svg'</i>
+  })
+&lt;/script&gt;</code></pre>
+      </div>
+      <p class="hint" id="help">React 컴포넌트에서 두 파일 경로만 바꾸면 돼요.</p>
+    </section>
+  </div>
+</main>
+<footer class="wrap"><span>Rattle · WebAssembly</span><a href="https://github.com/dbwls99706/flutter-inlay/blob/main/README.ko.md">한국어 가이드 ↗</a></footer>
+<script type="module">
+const byId = id => document.getElementById(id)
+const play = byId('play')
+const slider = byId('seek')
+const tips = {
+  react: 'React 컴포넌트에서 두 파일 경로만 바꾸면 돼요.',
+  vanilla: '번들러가 있는 프로젝트에서 사용하세요. HTML에 <div id="hero"></div>를 먼저 추가하세요.',
+  html: '원하는 위치에 코드를 붙여 넣고 웹 서버에서 실행하세요.'
+}
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.onclick = () => {
+    for (const choice of document.querySelectorAll('[data-example]')) {
+      const active = choice === button
+      choice.setAttribute('aria-pressed', String(active))
+      byId(choice.dataset.example).hidden = !active
+    }
+    byId('help').textContent = tips[button.dataset.example]
+  }
+}
+for (const button of document.querySelectorAll('[data-copy]')) {
+  const label = button.querySelector('span')
+  label.setAttribute('role', 'status')
+  let timer
+  button.onclick = async () => {
+    const target = byId(button.dataset.copy)
+    const code = target.querySelector('pre:not([hidden])') || target
+    try {
+      await navigator.clipboard.writeText(code.textContent)
+      label.textContent = '복사됨'
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(code)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      label.textContent = '직접 복사'
+    }
+    clearTimeout(timer)
+    timer = setTimeout(() => { label.textContent = '복사' }, 2200)
+  }
+}
+
+async function preview() {
+  const { createInlay } = await import('./v0.1.0/index.js')
+  const player = createInlay('#hero', {
+    from: './butterfly.svg', to: './spark.svg', background: 'transparent',
+    label: '주황색 나비가 흩어져 팔각별로 모이는 애니메이션'
+  })
+  await player.ready
+  byId('count').textContent = player.pieceCount + '조각'
+  play.disabled = slider.disabled = false
+  let frame, last, visible = true
+  function sync() {
+    cancelAnimationFrame(frame)
+    const running = player.playing
+    if (running !== last) {
+      play.setAttribute('aria-label', running ? '일시정지' : '재생')
+      byId('triangle').toggleAttribute('hidden', running)
+      byId('pause').toggleAttribute('hidden', !running)
+      last = running
+    }
+    slider.value = Math.round(player.progress * 1000)
+    if (running && visible) frame = requestAnimationFrame(sync)
+  }
+  play.onclick = () => {
+    if (player.playing) player.pause()
+    else player.play()
+    sync()
+  }
+  slider.oninput = () => {
+    player.seek(Number(slider.value) / 1000)
+    sync()
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      sync()
+    }).observe(byId('hero'))
+  }
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', sync)
+  sync()
+}
+preview().catch(error => {
+  byId('fail').hidden = false
+  byId('count').textContent = '재생 오류'
+  console.error(error)
+})
+</script>
+</body>
+</html>

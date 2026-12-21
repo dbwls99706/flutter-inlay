@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flutter Inlay · Two SVGs</title>
+<style>
+  body { margin: 0; padding: 24px; font: 16px system-ui, sans-serif; text-align: center; }
+  #hero { max-width: 760px; margin: 2rem auto 1rem; border-radius: 24px; overflow: hidden; }
+  button { padding: .7rem 1.4rem; border-radius: 2rem; cursor: pointer; font: inherit; }
+</style>
+<div id="hero"></div>
+<button type="button" disabled>Switch shape</button>
+<p role="alert"></p>
+<script type="module">
+  import { createInlay } from 'https://dbwls99706.github.io/flutter-inlay/npm/v0.1.0/index.js';
+
+  // Replace these URLs with your own two SVGs.
+  const player = createInlay('#hero', {
+    from: 'https://dbwls99706.github.io/flutter-inlay/npm/butterfly.svg',
+    to: 'https://dbwls99706.github.io/flutter-inlay/npm/spark.svg',
+    label: 'A butterfly that turns into a star',
+    autoplay: false
+  });
+  const button = document.querySelector('button');
+  try {
+    await player.ready;
+    button.disabled = false;
+    button.onclick = () => player.toggle();
+  } catch (error) {
+    document.querySelector('[role=alert]').textContent = error.message;
+  }
+</script>
+</html>

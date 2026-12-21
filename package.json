@@ -1,0 +1,44 @@
+{
+  "name": "flutter-inlay",
+  "version": "0.1.0",
+  "description": "Cut two SVGs into shared rigid pieces and animate their translation and rotation in React or vanilla JavaScript.",
+  "keywords": ["svg", "animation", "dissection", "react", "rattle", "webassembly", "canvas"],
+  "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/dbwls99706/flutter-inlay.git" },
+  "homepage": "https://dbwls99706.github.io/flutter-inlay/npm/",
+  "bugs": "https://github.com/dbwls99706/flutter-inlay/issues",
+  "sideEffects": false,
+  "main": "./docs/npm/v0.1.0/index.js",
+  "types": "./docs/npm/v0.1.0/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./docs/npm/v0.1.0/index.d.ts",
+      "import": "./docs/npm/v0.1.0/index.js",
+      "default": "./docs/npm/v0.1.0/index.js"
+    },
+    "./react": {
+      "types": "./docs/npm/v0.1.0/react.d.ts",
+      "import": "./docs/npm/v0.1.0/react.js",
+      "default": "./docs/npm/v0.1.0/react.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["docs/npm/v0.1.0/", "licenses/", "README.ko.md"],
+  "peerDependencies": { "react": ">=18" },
+  "peerDependenciesMeta": { "react": { "optional": true } },
+  "scripts": {
+    "build": "python3 tools/sdk_engine.py && python3 tools/sdk_renderer.py && node tools/build_sdk.mjs",
+    "test": "npm run build && node sdk/test.mjs",
+    "pack:site": "npm run build && npm pack --pack-destination docs/npm"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~5.9.3"
+  }
+}

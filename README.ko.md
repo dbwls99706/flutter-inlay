@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://dbwls99706.github.io/flutter-inlay/"><strong>편집기 열기 ↗</strong></a> ·
+  <a href="https://dbwls99706.github.io/flutter-inlay/npm/">React · 바닐라 JS ↗</a> ·
   <a href="https://dbwls99706.github.io/flutter-inlay/motion.svg">애니메이션 SVG 보기</a> ·
   <a href="./README.md">English</a>
 </p>
@@ -16,6 +17,67 @@
 </a>
 
 **예제 → 팔각별**을 열고 **조각 추적**을 켜 보세요. 재생 막대를 천천히 끌면 날개에 있던 삼각형 하나가 별의 어느 부분으로 가는지 보입니다. **펼쳐 보기**를 누르면 조각이 흩어진 순간에 멈춥니다.
+
+## 랜딩 페이지에서 바로 쓰기
+
+[직접 재생하고 코드 복사하기](https://dbwls99706.github.io/flutter-inlay/npm/) · [React 예제](./examples/react/App.jsx) · [HTML 예제](./examples/vanilla/index.html)
+
+사이트의 `public` 폴더에 [butterfly.svg](./docs/npm/butterfly.svg)와 [spark.svg](./docs/npm/spark.svg)를 두거나 코드의 두 경로를 원하는 SVG로 바꾸세요. 0.1.0 버전은 GitHub Pages에서 npm 설치 파일로 제공합니다.
+
+```sh
+npm install https://dbwls99706.github.io/flutter-inlay/npm/flutter-inlay-0.1.0.tgz
+```
+
+### React 18 이상
+
+```jsx
+import { Inlay } from 'flutter-inlay/react'
+
+export default function Hero() {
+  return <Inlay from="/butterfly.svg" to="/spark.svg" />
+}
+```
+
+버튼으로 움직이려면 `autoplay={false}`를 주고 `ref.current?.toggle()`을 호출하세요. `onReady`와 `onError`에서 준비 완료와 실패를 처리할 수 있습니다. 컴포넌트를 제거하면 계산과 재생도 정리됩니다.
+
+### 바닐라 JS
+
+HTML에 `<div id="hero"></div>`를 넣은 다음 번들러를 쓰는 프로젝트에서 아래 코드를 실행하세요. React를 설치할 필요가 없습니다.
+
+```js
+import { createInlay } from 'flutter-inlay'
+
+const hero = createInlay('#hero', {
+  from: '/butterfly.svg',
+  to: '/spark.svg'
+})
+```
+
+`await hero.ready`가 끝나면 `hero.pieceCount`로 실제 조각 수를 볼 수 있습니다. `play()`, `pause()`, `toggle()`로 제어하고 `seek(0.5)`로 중간에서 멈춰 보세요. 페이지에서 제거할 때는 `hero.destroy()`를 호출하세요.
+
+### 설치 없이 HTML로 쓰기
+
+```html
+<div id="hero"></div>
+<script type="module">
+  import { createInlay } from 'https://dbwls99706.github.io/flutter-inlay/npm/v0.1.0/index.js'
+  createInlay('#hero', { from: '/butterfly.svg', to: '/spark.svg' })
+</script>
+```
+
+| 옵션 | 기본값 | 설명 |
+| --- | --- | --- |
+| `from`, `to` | 필수 | URL, SVG 문자열, SVG 요소, File 또는 Blob. 각각 최대 4 MiB입니다. |
+| `duration`, `hold` | `1150`, `1800` | 이동 시간과 장면 유지 시간입니다. 단위는 밀리초입니다. |
+| `autoplay`, `loop` | `true`, `true` | 자동으로 재생하고 두 모양을 왕복합니다. |
+| `background` | `'auto'` | 자동 대비, `'transparent'` 또는 CSS 색상을 씁니다. |
+| `color` | `'source'` | 원본 색과 무늬를 유지합니다. `'scene'`은 조각별로 목표 색을 섞습니다. |
+| `pieces` | `'auto'` | 자동으로 계산하거나 6~48개를 지정합니다. 개수를 고정하면 일치율이 낮아질 수 있습니다. |
+| `stripBackground` | `false` | 두 SVG의 단색 여백을 제거할 때 켭니다. |
+| `respectReducedMotion` | `true` | 동작 줄이기 설정에 따라 자동 재생을 끄고 두 장면을 바로 전환합니다. |
+| `label` | 생략 | 스크린 리더가 읽을 이름입니다. 생략하면 장식용으로 처리합니다. |
+
+계산 엔진은 필요한 시점에 불러오고 화면 밖에서는 재생을 쉽니다. 외부 SVG를 쓰려면 해당 서버가 CORS를 허용해야 합니다. 웹 서버에서 실행하고 SVG 안에 쓰는 글꼴과 이미지는 미리 윤곽선이나 내부 데이터로 넣어 주세요. [전체 타입 선언](./sdk/index.d.ts)도 확인할 수 있습니다.
 
 ## 검은 로고가 안 보일 때
 

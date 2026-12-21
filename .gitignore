@@ -15,3 +15,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Intermediate modules. npm consumers receive the built files in docs/npm/v*.
+/sdk/engine.js
+/sdk/renderer.js
