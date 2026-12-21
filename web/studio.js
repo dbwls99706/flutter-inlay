@@ -112,18 +112,18 @@ function setBackdrop(key,hex){
 function appearance(){
   return {...resolveBackground(),style:!freeMode&&$('palette').value==='scene'?'auto':$('palette').value,gap:$('gaps').checked ? .72 : 0,ms:Number($('speed').value)}
 }
-function restyle(){if(model){Object.assign(model,appearance());tint()}}
+function restyle(){if(model){Object.assign(model,appearance());tint();menuPanels.restyle()}}
 function enable(on){ready=on;$('save').disabled=$('vector').disabled=!on;window.studioReady?.()}
 function buttonName(entry){
   return entry.customName||entry.raw?entry.label:tr(entry.titleKey||entry.icon)
 }
-function meta(){return config().map((entry,j)=>({label:buttonName(entry).trim()||tr('버튼 {0}',j+1),url:safeLink(entry.url)}))}
+function meta(){return config().map((entry,j)=>({label:buttonName(entry).trim()||tr('버튼 {0}',j+1),url:safeLink(entry.url),panel:entry.panel}))}
 function refreshLinks(){
   if(!ready||freeMode)return;
   try{
     const list=meta();model.buttons=list;
-    list.forEach((entry,j)=>{let el=$('targetBtns').children[j];el.title=entry.label;el.setAttribute('aria-label',entry.label)});
-    statusUI();notice('');$('save').disabled=false
+    list.forEach((entry,j)=>{let el=$('targetBtns').children[j];if(!model.menu)el.title=entry.label;el.setAttribute('aria-label',entry.label)});
+    statusUI();menuPanels.localize();notice('');$('save').disabled=false
   }catch(e){notice(e.message);$('save').disabled=true;model.buttons.forEach((entry,j)=>{entry.url=''})}
 }
 async function assembleUI(unfold=false){
@@ -157,7 +157,15 @@ async function assembleUI(unfold=false){
     if(ticket!==sequence)return;
     const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
-    if($('method').value==='grid'){
+    if($('method').value==='menuCut'){
+      if(art.butterfly&&slots===3&&targets.every(t=>t.panes?.length===8)){
+        next=largePieces(compiled,art,targets,buttonList,false,axis,24,true);
+        if(!next.exact)next=null
+      }
+      next??=await cutMenu(art,targets,buttonList,axis,ticket);
+      if(ticket!==sequence)return;
+      next.surface=art.texture
+    }else if($('method').value==='grid'){
       const input=inputBytes([art,...targets].map(x=>x.mask),slots,Number($('quality').value),Number($('block').value));
       next=layout(execute(compiled,input),buttonList,music,axis)
     }else{
@@ -175,7 +183,7 @@ async function assembleUI(unfold=false){
         next.buttonsXY=positions
       }
     }
-    const menu=kind==='nav'&&axis==='row'&&slots===3&&config().every(o=>o.titleKey);
+    const menu=kind==='nav'&&axis!=='free'&&slots===3;
     mount({...next,menu,...appearance()});enable(true);refreshLinks();placementMode();
     setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
     setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
@@ -194,6 +202,7 @@ function editor(){
   flag('types','type',kind);$('edit').replaceChildren();const music=kind==='music';
   $('custombar').hidden=music;$('plus').disabled=config().length>=5;
   $('help').textContent=tr(music?'로고를 펼친 뒤 가운데 버튼을 눌러 보세요. 이전 곡과 다음 곡, 재생과 일시정지가 동작해요.':'버튼 1~5개를 만들 수 있어요. 모양을 고르거나 각 버튼에 SVG를 넣어 보세요. 주소를 비우면 선택 상태만 바뀌어요.');
+  if(kind==='nav'&&config().length===3&&config().some(e=>e.panel!=null))$('help').textContent=tr('세 메뉴는 미리보기 안에서 열려요. 주소를 바꾸면 이 탭에서 해당 링크로 이동해요.');
   if(music)return;
   config().forEach((entry,j)=>{
     if(entry.localLink)entry.url=entry.localLink+'?lang='+document.documentElement.lang;
@@ -219,7 +228,7 @@ function editor(){
     let name=el('input',{type:'text',value:buttonName(entry),maxLength:40,placeholder:tr('예시) 홈…'),autocomplete:'off'}),url=el('input',{type:'text',value:entry.url,placeholder:'https://…',autocomplete:'off',spellcheck:false,maxLength:2048});
     name.setAttribute('aria-label',tr('{0}번 버튼 이름',j+1));url.setAttribute('aria-label',tr('{0}번 버튼 주소',j+1));
     name.oninput=()=>{entry.customName=true;entry.label=name.value;refreshLinks()};
-    url.oninput=()=>{entry.localLink=null;entry.url=url.value;refreshLinks()};
+    url.oninput=()=>{entry.localLink=null;entry.panel=null;entry.url=url.value;refreshLinks()};
     top.append(sel,wrap,del);bottom.append(name,url);row.append(top,bottom);$('edit').append(row)
   })
 }
@@ -259,9 +268,9 @@ for(let ev of ['dragover','drop'])window.addEventListener(ev,e=>{
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
 for(const [i,[name,svg]] of examples.entries()){
   const b=el('button',{textContent:name});b.dataset.index=i;
-  b.onclick=()=>{logoVersion++;logo=svg;originPreset=true;originSketch=null;filename=name+'.svg';if($('budget').value!=='auto')$('budget').value=i===1?'12':'24';$('strip').checked=false;assembleUI()};$('samples').append(b)
+  b.onclick=()=>{logoVersion++;logo=svg;originPreset=true;originSketch=null;filename=name+'.svg';if($('budget').value!=='auto'&&kind!=='nav')$('budget').value=i===1?'12':'24';$('strip').checked=false;assembleUI()};$('samples').append(b)
 }
-for(let b of $('types').children)b.onclick=()=>{kind=b.dataset.type;editor();assembleUI(true)};
+for(let b of $('types').children)b.onclick=()=>{kind=b.dataset.type;buttonMethod();editor();assembleUI(true)};
 for(const b of bgChoices){
   const key=b.dataset.bg,swatch=b.style.getPropertyValue('--swatch').trim();
   if(key in backdrops&&/^#[0-9a-f]{6}$/i.test(swatch))backdrops[key]=swatch.toLowerCase();
@@ -301,9 +310,9 @@ $('method').onchange=()=>{
 };
 for(let id of ['quality','block','strip','budget','goal','limit','deep'])$(id).onchange=()=>assembleUI(!!state);
 for(let id of ['palette','speed','gaps'])$(id).onchange=restyle;
-function download(data,type,ext){
+function download(data,type,ext,filename){
   const href=URL.createObjectURL(new Blob([data],{type}));
-  let link=el('a',{href,download:'Flutter_'+$('filename').textContent.replace(/\.svg$/i,'').replace(/[^\w가-힣.-]/g,'_').slice(0,64)+ext});
+  let link=el('a',{href,download:filename||'Flutter_'+$('filename').textContent.replace(/\.svg$/i,'').replace(/[^\w가-힣.-]/g,'_').slice(0,64)+ext});
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)
 }
 function widget(){
@@ -315,9 +324,9 @@ function vector(){
   const f=n=>Number(n.toFixed(model.solid?9:4));
   let result='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+model.width+' '+model.height+'">';
   if($('includeBg').checked)result+='<rect width="100%" height="100%" fill="'+model.bg+'"/>';
-  const texture=model.solid&&['fixed','source'].includes(model.style)&&!model.flat&&model.shots[0].url;
+  const texture=(model.solid||model.menu&&model.rigid)&&['fixed','source'].includes(model.style)&&!model.flat&&(model.shots?.[0].url||model.texture);
   if(texture){
-    const [l,top,w,h]=model.shots[0].rect;
+    const [l,top,w,h]=model.shots?.[0].rect||model.rect;
     result+='<defs><image id="original" width="'+w+'" height="'+h+'" preserveAspectRatio="none" xlink:href="'+texture+'"/></defs>';
   }
   for(const [i,t] of model.tiles.entries()){
@@ -328,7 +337,7 @@ function vector(){
     }
     const pose='translate('+f(x)+' '+f(y)+') rotate('+r*90+')',key='piece-'+i;
     if(texture){
-      const [l,top]=model.shots[0].rect,[u,v]=t[4][0];
+      const [l,top]=model.shots?.[0].rect||model.rect,[u,v]=t[4][0];
       result+='<g transform="'+pose+'" data-slot="'+slot+'"><clipPath id="cut'+i+'" clipPathUnits="userSpaceOnUse"><path id="'+key+'" clip-rule="evenodd" d="'+d+'"/></clipPath><g clip-path="url(#cut'+i+')"><use xlink:href="#original" x="'+f(l-u)+'" y="'+f(top-v)+'"/></g></g>'
     }else{
       const fill=model.flat&&['fixed','source'].includes(model.style)?model.flat:model.flow?tone(t,i,state):model.colors[i];

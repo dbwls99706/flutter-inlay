@@ -51,14 +51,31 @@ body.compact:has(#live.flow){padding:0;background:transparent}
 #spread[aria-pressed=true]{border-color:#fe9c53;color:#ffbd7d}
 @media(max-width:480px){.flow .transport #spread{margin-right:auto}.flow .transport .toggle{margin:0}}
 
-.menuDemo #targetBtns button{color:inherit}
-.menuDemo #targetBtns button:not(:disabled)::after{
-  content:attr(aria-label);position:absolute;top:82%;left:0;right:0;
-  font:600 clamp(11px,1.4vw,15px)/1.3 system-ui,sans-serif;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+#stageShell{position:relative}
+.menuDemo #targetBtns button{color:inherit;border-radius:14px;touch-action:manipulation}
+.menuDemo #targetBtns button:disabled{opacity:1}
+.menuDemo #targetBtns button::after{
+  content:attr(aria-label);position:absolute;bottom:3%;left:3px;right:3px;
+  font:600 clamp(11px,1.32vw,15px)/1.3 system-ui,sans-serif;white-space:nowrap;
+  text-overflow:ellipsis;overflow:hidden;opacity:1;transition:opacity .18s,transform .18s
 }
-.menuDemo #targetBtns button.external:not(:disabled)::after{content:attr(aria-label) " ↗︎"}
-.menuDemo #targetBtns button:hover::after,.menuDemo #targetBtns button:focus-visible::after{text-decoration:underline;text-underline-offset:4px}
+.menuDemo #targetBtns button:disabled::after{opacity:0;transform:translateY(5px)}
+.menuDemo #targetBtns button:hover:not(:disabled){background:transparent}
+@media(hover:hover){
+  .menuDemo #targetBtns button:hover:not(:disabled)::after{transform:translateY(-3px);text-decoration:underline;text-underline-offset:4px}
+}
+.menuDemo #targetBtns button:focus-visible,.menuDemo #start:focus-visible{outline:2px solid currentColor;color:inherit}
+.frame:has(.menuDemo) #fold,.frame:has(.menuDemo) #feed{display:none}
+.frame:has(.menuDemo) .readout{justify-content:center}
+#menuToggle{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  pointer-events:auto;flex:none;width:min(216px,96%);height:42px;white-space:nowrap;color:inherit;
+  font-size:14px;font-weight:550;line-height:1;border-radius:24px;background:transparent;
+  border:1px solid color-mix(in srgb,currentColor 36%,transparent)}
+#menuToggle:hover,#menuToggle:focus-visible{background:color-mix(in srgb,currentColor 10%,transparent);border-color:currentColor}
+#menuToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.compact .frame:has(.menuDemo) .readout{display:flex}
+.compact .frame:has(.menuDemo) .transport{display:none}
+@media(prefers-reduced-motion:reduce){.menuDemo #targetBtns button::after{transition:none}}
 </style><style>:root{
   color-scheme:light;--paper:#222324;--line:#e2e2df;--low:#65666a;--panel:white;--pop:#f65e24;--soft:#fff2eb;
   --preview-bg:#161818;--preview-fg:white;--width:1432px;--shade:0 2px 4px #19151105,0 1px 2px #19151104;
@@ -404,16 +421,55 @@ html:lang(en) .holdSet{display:grid}
  .flow #count{padding-left:7px}
 }
 
-#live:has(.menuDemo) .readout{justify-content:center;padding:0 12px 16px;font-size:14px}
-.menuDemo:not(.open) + .readout #feed{border:1px solid color-mix(in srgb,currentColor 32%,transparent);padding:6px 15px;border-radius:99px;cursor:pointer;pointer-events:auto}
-.menuDemo:not(.open):hover + .readout #feed,.menuDemo:not(.open) + .readout #feed:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+#live:has(.menuDemo) .readout{justify-content:center;height:62px;box-sizing:border-box;padding:4px 12px 16px;font-size:14px}
+#stageShell:has(.menuDemo){display:grid;align-items:center;min-height:282px;background:var(--preview-bg);container-type:inline-size}
+/* Keep the counter aligned with the expand control above a centered mobile canvas. */
+#stageShell .menuDemo .stamp{top:calc(20px + min(0px, 50% - 141px))}
+@media(max-width:780px){#stageShell .menuDemo .stamp{top:calc(12px + min(0px, 50% - 141px))}}
+#stageShell.viewing .scene{visibility:hidden}
+#stageShell.viewing ~ .transport #repeat{visibility:hidden}
+#live:has(.viewing) + #expand{visibility:hidden}
+#menuDeck{
+  position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr;
+  color:var(--preview-fg);background:var(--preview-bg);padding:16px;gap:10px;
+  --stroke:color-mix(in srgb,currentColor 20%,transparent);
+  --hover:color-mix(in srgb,currentColor 9%,transparent)
+}
+#menuDeck button{background:transparent;border:1px solid var(--stroke);color:inherit;min-height:38px;max-width:100%}
+#menuDeck button:hover{background:var(--hover);border-color:currentColor}
+#menuDeck :focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#menuDeck .deckNav,#menuPages,#menuSamples,#menuView>div,#menuCode>div{display:flex;gap:6px;align-items:center;justify-content:center}
+#menuDeck .deckNav{display:grid;grid-template-columns:40px minmax(0,1fr) 40px}
+#menuPages button{display:block;border-radius:24px;border-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menuPages button[aria-pressed=true]{background:var(--preview-fg);color:var(--preview-bg)}
+#menuDeck #menuBack{font:20px/1 system-ui;border-radius:50%;width:38px;padding:0}
+#menuContent{position:relative}
+#menuContent section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:0}
+#menuSamples{width:100%;margin-bottom:5px}
+#menuSamples button{padding:7px;min-width:0;flex-shrink:1}
+#menuSamples button[aria-pressed=true]{border-color:currentColor}
+#menuSamples img{max-width:100%;object-fit:contain}
+#menuDeck #fullEditor{border-color:transparent;min-height:30px;padding-block:0;text-decoration:underline;text-underline-offset:4px}
+#menuPreview{display:block;object-fit:contain;width:100%;min-height:0;flex:1}
+#menuCode pre{width:min(96%,460px);margin:0;background:var(--hover);padding:14px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;
+ font:13px/1.55 ui-monospace,monospace;overflow:auto}
+#menuCopyState{font-size:12px;min-height:18px}
+@container (max-width:500px){
+  #menuDeck{padding:10px;gap:6px}
+  #menuDeck .deckNav{grid-template-columns:36px minmax(0,1fr)}
+  #menuPages{gap:0}
+  #menuPages button{font-size:12px;padding-inline:7px}
+  #menuContent section{gap:8px}
+  #menuCode pre{font-size:11px;padding:10px}
+  #menuSamples img{height:32px}
+}
 </style></head>
 <body><a class="skip" href="#workspace">편집기로 건너뛰기</a>
 <header><div class="bar">
 <h1 translate="no"><svg aria-hidden="true" width="34" height="32" viewBox="0 0 34 32"><path fill="#ff7b35" d="M1 0L16 16 2 11ZM33 0L18 16 32 11Z"/><path fill="#f35624" d="M2 11L16 16 7 16ZM32 11L18 16 27 16Z"/><path fill="#f47031" d="M4 19L16 17 8 30ZM30 19L18 17 26 30Z"/><path fill="#cf3c1a" d="M4 19L16 17 6 24ZM30 19L18 17 28 24Z"/></svg>Flutter Inlay</h1>
 <div id="modeTabs" class="choice" role="group" aria-label="편집 모드"><button data-icon="layers" data-mode="forms" aria-pressed="true">자유 변신</button><button data-icon="grid" data-mode="widgets" aria-pressed="false">버튼 UI</button></div>
 <div class="saves"><button id="language" type="button" translate="no" lang="en">English</button><a class="sdkLink" href="https://dbwls99706.github.io/flutter-inlay/npm/" target="_blank" rel="noopener" data-icon="code" aria-label="React와 바닐라 JS 사용법">npm</a><a class="git" aria-label="GitHub 저장소" title="GitHub 저장소" href="https://github.com/dbwls99706/flutter-inlay" target="_blank" rel="noopener" data-icon="git"></a>
-<details id="demos" class="fly"><summary data-icon="examples">예제</summary><div class="pop"><b>나비로 시작하기</b><button id="menuExample">로고로 메뉴 열기 ↗</button><button id="spark">팔각별</button><button id="tryStar">오각별</button><button id="blockSpring">조각체 봄</button><button id="spring">고딕 봄</button><button id="demoFlow">물고기 · 하트</button></div></details>
+<details id="demos" class="fly"><summary data-icon="examples">예제</summary><div class="pop"><b>나비로 시작하기</b><button id="menuExample">로고로 메뉴 열기</button><button id="spark">팔각별</button><button id="tryStar">오각별</button><button id="blockSpring">조각체 봄</button><button id="spring">고딕 봄</button><button id="demoFlow">물고기 · 하트</button></div></details>
 <details id="exports" class="fly"><summary class="primary" data-icon="download">내보내기</summary>
 <div class="pop"><b>파일로 저장</b>
 <button id="animated" data-icon="movie" disabled>애니메이션 SVG</button>
@@ -427,13 +483,16 @@ html:lang(en) .holdSet{display:grid}
 <div class="screen">
 <section class="studio" aria-label="미리보기">
 <div class="canvasWrap"><div id="live" class="loading"><div class="frame">
+  <div id="stageShell">
   <div class="scene" id="stage">
     <canvas id="picture" width="1920" height="920" aria-label="SVG 조각 애니메이션"></canvas>
     <button type="button" id="start" aria-label="로고를 펼쳐 버튼으로 만들기"></button>
     <div id="targetBtns" hidden></div>
     <div class="stamp"><b id="phase">로고</b><span id="count"></span></div>
   </div>
+  </div>
   <div class="readout">
+    <button type="button" id="menuToggle" aria-controls="stageShell" aria-expanded="false" hidden></button>
     <div id="feed" role="status">조각 계산 중…</div>
     <div id="dots" class="flowOnly"></div>
     <div id="playbar" hidden><input type="range" id="seek" aria-label="재생 위치" min="0" max="1000" value="0"><span id="clock"></span></div>
@@ -514,7 +573,7 @@ html:lang(en) .holdSet{display:grid}
   </section>
 
 <section id="options"><h2><em>03</em>조각과 움직임</h2>
-    <div class="opts adjust"><label>조립 방식<select id="method"><option value="cut" selected>이동과 회전</option><option value="blend">자동 비교</option><option value="voronoi">Voronoi · 밀착</option><option value="joint">원본 고정 · 이전</option><option value="fit">윤곽 맞춤</option><option value="rigid">고정 조각 · 이전</option><option value="grid">모자이크</option></select></label>
+    <div class="opts adjust"><label>조립 방식<select id="method"><option value="cut" selected>이동과 회전</option><option value="blend">자동 비교</option><option value="voronoi">Voronoi · 밀착</option><option value="joint">원본 고정 · 이전</option><option value="menuCut" hidden>이동과 회전 · 자동 정밀</option><option value="fit">윤곽 맞춤</option><option value="rigid">고정 조각 · 이전</option><option value="grid">모자이크</option></select></label>
     <label id="vopts">조각 상한<select id="limit"><option value="0">자동</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="8">8개</option><option value="10">10개</option><option value="12">12개</option><option value="16">16개</option><option value="20">20개</option></select></label>
     <label id="jointopts">일치율 목표<select id="goal"><option value=".90">90% · 간결</option><option value=".96" selected>96% · 균형</option><option value=".99">99% · 정밀</option></select></label>
     <label id="newopts"><span id="budgetName">조각 수</span><select id="budget"><option value="auto" selected>자동 · 정밀</option><option value="6">6개</option><option value="9">9개</option><option value="12">12개</option><option value="16">16개</option><option value="24">24개</option><option value="32">32개</option><option value="48">48개</option></select></label></div>
@@ -4966,7 +5025,7 @@ THIS SOFTWARE.
 <script id="playScript">// This small vocabulary travels with the exported HTML player. The editor
 // registers the rest of its messages separately, before mounting the UI.
 const playerWords = {en: {
-  '로고를 눌러 메뉴 열기':'Click the logo to open the menu','메뉴를 선택하면 새 탭에서 열려요':'Choose a link to open it in a new tab',
+  '로고를 눌러 메뉴 열기':'Click the logo to open the menu','로고로 돌아가기':'Back to logo',
   '메뉴 열기':'Open menu','메뉴 닫기':'Close menu',
   '로고로 접기':'Show logo','UI로 펼치기':'Show buttons','일시정지':'Pause','재생':'Play',
   '로고를 누르면 조각이 펼쳐집니다':'Click the logo to reveal the buttons',
@@ -5086,9 +5145,10 @@ function buildAtlas(im){
 function drawRigid(scale,pick){
   const {tiles,gap}=model;
   const keep=['fixed','source'].includes(model.style);
-  if(keep&&!inks[0]&&!model.painted&&!model.flat&&model.shots[0].url)return;
-  const atlas=inks[0]&&keep&&!model.painted&&!model.flat?buildAtlas(inks[0]):null;
-  const edge=gap||Math.abs(currentStop-Math.round(currentStop))<.055;
+  const source=model.flow?inks[0]:textureImage;
+  if(keep&&!source&&!model.painted&&!model.flat&&model.shots[0].url)return;
+  const atlas=source&&keep&&!model.painted&&!model.flat?buildAtlas(source):null;
+  const edge=gap||(model.flow?Math.abs(currentStop-Math.round(currentStop))<.055:!isMoving);
   cx.lineJoin='round';cx.lineWidth=gap?1.12:.40;
   for(let i=0;i<tiles.length;i++){
     const t=tiles[i],marked=i===pick;
@@ -5171,7 +5231,7 @@ function paint(){
   if(pick>=0){
     let p=poses[pick];cx.beginPath();cx.arc(p[0],p[1],Math.max(15,pitch*(tiles[pick][0]||1)*.82),0,Math.PI*2);cx.lineWidth=2;cx.strokeStyle=model.light?'#6d4c00':'#baff34';cx.stroke();
   }
-  if(!isMoving&&state&&selected>=0&&!model.music){
+  if(!isMoving&&state&&selected>=0&&!model.music&&!model.menu){
     const p=model.buttonsXY[selected];cx.fillStyle=model.light?'#1e2125':'#ffa860';cx.fillRect(p[0]-16,p[1]+p[3]*.48,32,4)
   }
 }
@@ -5184,6 +5244,11 @@ function tint(){
 }
 function statusUI(){
   stage.classList.toggle('open',!!state);
+  $('menuToggle').hidden=!model.menu;
+  if(model.menu){
+    $('menuToggle').textContent=tr(state?'로고로 돌아가기':'로고를 눌러 메뉴 열기');
+    $('menuToggle').setAttribute('aria-expanded',String(!!state))
+  }
   if(model.flow){flowHUD();return}
   $('fold').textContent=model.menu?tr(state?'메뉴 닫기':'메뉴 열기'):state?tr('로고로 접기'):tr('UI로 펼치기');
   $('playbar').hidden=!(model.music&&state);
@@ -5196,9 +5261,7 @@ function statusUI(){
   $('feed').textContent=!state?tr('로고를 누르면 조각이 펼쳐집니다'):model.music?('0'+(idx+1)+'  /  '+tr(titles[idx])+(active?tr(' · 재생 중'):'')):selected>=0?tr('{0} 선택됨',model.buttons[selected].label):model.buttons.map(x=>x.label).join('   ·   ');
   if(model.menu){
     $('start').setAttribute('aria-label',tr('로고를 눌러 메뉴 열기'));
-    for(const [j,button] of Array.from(list).entries())button.classList.toggle('external',/^(https?:|mailto:)/i.test(model.buttons[j].url));
-    if(!state)$('feed').textContent=tr('로고를 눌러 메뉴 열기');
-    else if(selected<0&&model.buttons.every(b=>b.url&&!b.url.startsWith('#')))$('feed').textContent=tr('메뉴를 선택하면 새 탭에서 열려요')
+    if(!state)$('feed').textContent=tr('로고를 눌러 메뉴 열기')
   }
   $('phase').textContent=!state?tr('로고'):model.music?tr('플레이어'):tr('버튼');
   if(model.music)timer()
@@ -5215,13 +5278,36 @@ function action(j){
   if(model.music){try{soundAction(j)}catch{notice('현재 브라우저에서 소리를 재생할 수 없어요.')}return}
   selected=selected===j?-1:j;
   const entry=model.buttons[j],url=safeLink(entry.url);
-  if(url){if(url.startsWith('#'))location.hash=url;else window.open(url,'_blank','noopener,noreferrer')}
+  if(model.menu&&entry.panel!=null&&typeof menuPanels!=='undefined'){
+    menuPanels.open(entry.panel)
+  }else if(url){
+    if(url.startsWith('#'))location.hash=url;
+    else if(model.menu)location.assign(url);
+    else window.open(url,'_blank','noopener,noreferrer')
+  }
   document.dispatchEvent(new CustomEvent('flutter-action',{detail:{index:j,label:entry.label,active:selected===j}}));
   statusUI();paint()
+}
+function buttonPose(i,a,z,f,slow,p,goal){
+  const t=model.tiles[i];
+  let k=Math.min(1,Math.max(0,(f-.14*((i*13)%41)/40)/.86));
+  k=k*k*k*(10-15*k+6*k*k);
+  p[3]=(a[3]||0)*(1-k)+Number(goal===1)*k;
+  p[4]=(a[4]||0)*(1-k)+Number(goal===2)*k;
+  let arc=4*k*(1-k),dist=Math.min(1,Math.hypot(z[0]-a[0],z[1]-a[1])/115);
+  arc*=dist*(slow ? .22 : 1);
+  let rot=(((z[2]-a[2])%4+6)%4)-2;
+  p[0]=a[0]+(z[0]-a[0])*k+arc*(i%2?-1:1)*(10+i*27%45);
+  p[1]=a[1]+(z[1]-a[1])*k+arc*(i*31%132-66);
+  p[2]=a[2]+rot*k+arc*(i%2?1:-1)*.54;
+  const margin=(t[0]||1)*model.pitch*.708;
+  p[0]=Math.min(model.width-margin,Math.max(margin,p[0]));
+  p[1]=Math.min(model.height-margin,Math.max(margin,p[1]));
 }
 function switchState(goal,instant=false){
   if(!model)return;
   if(model.flow){jump(goal,instant);return}
+  if(model.menu&&typeof menuPanels!=='undefined')menuPanels.close(false);
   if(!goal){halt();selected=-1}
   const focusMenu=model.menu&&goal&&document.activeElement===$('start')&&$('start').matches(':focus-visible');
   const old=state;state=goal;cancelAnimationFrame(raf);
@@ -5232,19 +5318,7 @@ function switchState(goal,instant=false){
     for(let i=0;i<model.tiles.length;i++){
       let t=model.tiles[i],a=from[i],z=t[4][goal],p=poses[i];
       if(f===1){p[0]=z[0];p[1]=z[1];p[2]=z[2];p[3]=+(goal===1);p[4]=+(goal===2);continue}
-      let k=Math.min(1,Math.max(0,(f-.14*((i*13)%41)/40)/.86));
-      k=k*k*k*(10-15*k+6*k*k);
-      p[3]=(a[3]||0)*(1-k)+Number(goal===1)*k;
-      p[4]=(a[4]||0)*(1-k)+Number(goal===2)*k;
-      let arc=4*k*(1-k),dist=Math.min(1,Math.hypot(z[0]-a[0],z[1]-a[1])/115);
-      arc*=dist*(slow ? .22 : 1);
-      let rot=(((z[2]-a[2])%4+6)%4)-2;
-      p[0]=a[0]+(z[0]-a[0])*k+arc*(i%2?-1:1)*(10+i*27%45);
-      p[1]=a[1]+(z[1]-a[1])*k+arc*(i*31%132-66);
-      p[2]=a[2]+rot*k+arc*(i%2?1:-1)*.54;
-      const margin=(t[0]||1)*model.pitch*.708;
-      p[0]=Math.min(model.width-margin,Math.max(margin,p[0]));
-      p[1]=Math.min(model.height-margin,Math.max(margin,p[1]));
+      buttonPose(i,a,z,f,slow,p,goal)
     }
     if(f===1){
       isMoving=false;statusUI();
@@ -5255,6 +5329,7 @@ function switchState(goal,instant=false){
   frame(started)
 }
 function mount(next){
+  if(typeof menuPanels!=='undefined')menuPanels.close(false);
   $('live').classList.remove('loading');
   halt();idx=0;elapsed=0;selected=-1;state=0;model=next;isMoving=false;cancelAnimationFrame(raf);
   const px=canvas.clientWidth;
@@ -5263,12 +5338,14 @@ function mount(next){
   $('count').textContent=pieceCount(model.tiles.length);
   stage.classList.toggle('menuDemo',!!model.menu);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
-    let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);b.title=model.buttons[j].label;
+    let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);if(!model.menu)b.title=model.buttons[j].label;
+    if(model.menu){y=model.height*.55;h=model.height*.68;w=Math.min(w,model.width*.26)}
     Object.assign(b.style,{left:(x-w/2)*100/model.width+'%',top:(y-h/2)*100/model.height+'%',width:w*100/model.width+'%',height:h*100/model.height+'%'});
     b.onclick=()=>action(j);$('targetBtns').appendChild(b);
   });
   loadInk(model);poses=model.tiles.map(t=>t[4][0].slice(0,3));resetFlow();tint();statusUI();
 }
+$('menuToggle').onclick=()=>switchState(state?0:1);
 $('fold').onclick=()=>switchState(state?0:1);$('start').onclick=()=>model?.flow?jump(state+1):switchState(1);
 $('mark').onchange=()=>{showPiece=$('mark').checked;paint()};
 $('repeat').onclick=()=>{if(!model)return;switchState(0,true);switchState(1)};
@@ -15173,7 +15250,7 @@ async function buildJoint(mod,arts,names,goal,progress){
   parts=result.parts;
   const metrics=result.metrics,same=metrics.map(m=>m.iou>=99.995);
   const boxes=inputs.map((s,j)=>boundsOf([...s.rings,...parts.flatMap(p=>placeLoops(p.g,p.moves[j]))]));
-  const scale=Math.min(...boxes.map(b=>Math.min(399/Math.max(Math.abs(b.l),Math.abs(b.r)),180/Math.max(Math.abs(b.t),Math.abs(b.b)))));
+  const scale=Math.min(goal.maxScale??Infinity,...boxes.map(b=>Math.min(399/Math.max(Math.abs(b.l),Math.abs(b.r)),180/Math.max(Math.abs(b.t),Math.abs(b.b)))));
   const screen=([x,y])=>[480+x*scale,235+y*scale];
   const solid=result.method==='solid';
   // Flat vector inks are clipped once in the fixed local coordinate
@@ -17438,7 +17515,11 @@ Object.assign(playerWords.en,{
   "조각 추적": "Track pieces"
 }
 ,{
-  "로고로 메뉴 열기 ↗":"Logo menu ↗", "편집기":"Editor", "SVG 보기":"Play SVG", "코드 예제":"Code", "코드":"Code",
+  "세 메뉴는 미리보기 안에서 열려요. 주소를 바꾸면 이 탭에서 해당 링크로 이동해요.":"These menus open in the preview. Edit a URL to follow that link in this tab.",
+  "메뉴로 돌아가기":"Back to menu", "내 SVG로 바꾸기":"Use my SVG", "자유 변신 편집기":"Open shape editor", "로고 메뉴":"Logo menu",
+  "코드 복사":"Copy code", "HTML 위젯 저장":"Save HTML widget", "SVG 저장":"Save SVG", "정지":"Stop", "복사했어요.":"Copied.", "선택한 코드를 복사하세요.":"Copy the selected code.",
+  "이동과 회전 · 자동 정밀":"Rigid · auto fit",
+  "로고로 메뉴 열기":"Logo menu", "편집기":"Editor", "SVG 보기":"Play SVG", "코드 예제":"Code", "코드":"Code",
   "나비":"Butterfly", "돛단배":"Sailboat", "날개":"Wings", "파도":"Waves", "고리":"Ring", "검정 물고기":"Black fish",
   "물고기":"Fish", "하트":"Heart", "별":"Star", "초승달":"Crescent", "번개":"Lightning", "꽃":"Flower", "산":"Mountains",
   "종이비행기":"Paper plane", "다이아":"Diamond", "음표":"Note", "홈":"Home", "메일":"Mail", "보내기":"Send", "사람":"Person",
@@ -17644,6 +17725,45 @@ languageButton.onclick=()=>{
   localizeStudio()
 };
 
+// Treat the entire button row as one equal-area destination. The slot
+// is only for hit testing and dragging, never a second cut at playback.
+async function cutMenu(art,targets,buttons,axis,ticket){
+  const n=buttons.length,cols=axis==='row'?n:Math.min(n,3),rows=Math.ceil(n/cols);
+  const cw=840/cols,ch=326/rows,centers=[],geometryOut=[];
+  for(const [i,target] of targets.entries()){
+    const row=Math.floor(i/cols),m=Math.min(cols,n-row*cols);
+    const x=cw*(i%cols-(m-1)/2),y=ch*(row-(rows-1)/2);
+    const rings=target.panes?target.panes.map(r=>[areaOf(r)<0?r.slice().reverse():r]):geometry(target);
+    const box=boundsOf(rings.flat());
+    const k=Math.min(cw*.76/box.w,ch*.69/box.h,154/Math.sqrt(massOf(rings.flat())));
+    centers.push([x,y]);
+    for(const g of rings)geometryOut.push(mapLoops(g,([u,v])=>[x+(u-box.x)*k,y+(v-box.y)*k]))
+  }
+  const box=boundsOf(geometryOut.flat());
+  const target={geometry:geometryOut.map(r=>mapLoops(r,([x,y])=>[x-box.x,y-box.y])),ink:[0,0,0]};
+  const plan=await buildJoint(compiled,[art,target],['logo','menu'],{exactCut:true,auto:true,n:24,maxScale:Math.sqrt(massOf(geometryOut.flat())/100000)},async(count,f)=>{
+    if(ticket!==sequence)throw Error('이전 계산 중단');
+    setCopy('running',()=>tr('공통 조각 탐색')+' · '+Math.floor(f*100)+'%')
+  });
+  if(!preciseFit(plan))throw Error('조각의 면적 오차가 커서 정밀 조립을 중단했어요.');
+  const [,,width]=plan.shots[1].rect,k=width/box.w;
+  // A tall, narrow logo can make the whole menu very small. Spread the
+  // completed icons into their columns without rescaling any individual part.
+  const buttonsXY=centers.map(([x,y])=>[480+x,235+y,cw*.93,ch*.96]);
+  for(const t of plan.tiles){
+    const z=t[4][1];
+    let slot=0,min=Infinity;
+    for(const [i,[x,y]] of centers.entries()){
+      const dist=Math.max(Math.abs((z[0]-480)/k+box.x-x)/cw,Math.abs((z[1]-235)/k+box.y-y)/ch);
+      if(dist<min){min=dist;slot=i}
+    }
+    const [x,y]=centers[slot];
+    z[0]+=x-(x-box.x)*k;z[1]+=y-(y-box.y)*k;z[3]=slot
+  }
+  return {...plan,flow:false,buttons,buttonsXY,original:plan.paths,traced:art.traced,
+    surface:art.texture,texture:plan.shots[0].url,rect:plan.shots[0].rect,guides:null}
+}
+
 let originPreset=true,originSketch=null;
 const savedConfigs=Object.fromEntries(Object.entries(presetLists).map(([k,v])=>[k,v.map(pickConfig)]));
 let kind='music',logo=sampleLogo,filename='나비.svg',bgKey='auto',sequence=0,ready=false,logoVersion=0;
@@ -17758,18 +17878,18 @@ function setBackdrop(key,hex){
 function appearance(){
   return {...resolveBackground(),style:!freeMode&&$('palette').value==='scene'?'auto':$('palette').value,gap:$('gaps').checked ? .72 : 0,ms:Number($('speed').value)}
 }
-function restyle(){if(model){Object.assign(model,appearance());tint()}}
+function restyle(){if(model){Object.assign(model,appearance());tint();menuPanels.restyle()}}
 function enable(on){ready=on;$('save').disabled=$('vector').disabled=!on;window.studioReady?.()}
 function buttonName(entry){
   return entry.customName||entry.raw?entry.label:tr(entry.titleKey||entry.icon)
 }
-function meta(){return config().map((entry,j)=>({label:buttonName(entry).trim()||tr('버튼 {0}',j+1),url:safeLink(entry.url)}))}
+function meta(){return config().map((entry,j)=>({label:buttonName(entry).trim()||tr('버튼 {0}',j+1),url:safeLink(entry.url),panel:entry.panel}))}
 function refreshLinks(){
   if(!ready||freeMode)return;
   try{
     const list=meta();model.buttons=list;
-    list.forEach((entry,j)=>{let el=$('targetBtns').children[j];el.title=entry.label;el.setAttribute('aria-label',entry.label)});
-    statusUI();notice('');$('save').disabled=false
+    list.forEach((entry,j)=>{let el=$('targetBtns').children[j];if(!model.menu)el.title=entry.label;el.setAttribute('aria-label',entry.label)});
+    statusUI();menuPanels.localize();notice('');$('save').disabled=false
   }catch(e){notice(e.message);$('save').disabled=true;model.buttons.forEach((entry,j)=>{entry.url=''})}
 }
 async function assembleUI(unfold=false){
@@ -17803,7 +17923,15 @@ async function assembleUI(unfold=false){
     if(ticket!==sequence)return;
     const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
-    if($('method').value==='grid'){
+    if($('method').value==='menuCut'){
+      if(art.butterfly&&slots===3&&targets.every(t=>t.panes?.length===8)){
+        next=largePieces(compiled,art,targets,buttonList,false,axis,24,true);
+        if(!next.exact)next=null
+      }
+      next??=await cutMenu(art,targets,buttonList,axis,ticket);
+      if(ticket!==sequence)return;
+      next.surface=art.texture
+    }else if($('method').value==='grid'){
       const input=inputBytes([art,...targets].map(x=>x.mask),slots,Number($('quality').value),Number($('block').value));
       next=layout(execute(compiled,input),buttonList,music,axis)
     }else{
@@ -17821,7 +17949,7 @@ async function assembleUI(unfold=false){
         next.buttonsXY=positions
       }
     }
-    const menu=kind==='nav'&&axis==='row'&&slots===3&&config().every(o=>o.titleKey);
+    const menu=kind==='nav'&&axis!=='free'&&slots===3;
     mount({...next,menu,...appearance()});enable(true);refreshLinks();placementMode();
     setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
     setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
@@ -17840,6 +17968,7 @@ function editor(){
   flag('types','type',kind);$('edit').replaceChildren();const music=kind==='music';
   $('custombar').hidden=music;$('plus').disabled=config().length>=5;
   $('help').textContent=tr(music?'로고를 펼친 뒤 가운데 버튼을 눌러 보세요. 이전 곡과 다음 곡, 재생과 일시정지가 동작해요.':'버튼 1~5개를 만들 수 있어요. 모양을 고르거나 각 버튼에 SVG를 넣어 보세요. 주소를 비우면 선택 상태만 바뀌어요.');
+  if(kind==='nav'&&config().length===3&&config().some(e=>e.panel!=null))$('help').textContent=tr('세 메뉴는 미리보기 안에서 열려요. 주소를 바꾸면 이 탭에서 해당 링크로 이동해요.');
   if(music)return;
   config().forEach((entry,j)=>{
     if(entry.localLink)entry.url=entry.localLink+'?lang='+document.documentElement.lang;
@@ -17865,7 +17994,7 @@ function editor(){
     let name=el('input',{type:'text',value:buttonName(entry),maxLength:40,placeholder:tr('예시) 홈…'),autocomplete:'off'}),url=el('input',{type:'text',value:entry.url,placeholder:'https://…',autocomplete:'off',spellcheck:false,maxLength:2048});
     name.setAttribute('aria-label',tr('{0}번 버튼 이름',j+1));url.setAttribute('aria-label',tr('{0}번 버튼 주소',j+1));
     name.oninput=()=>{entry.customName=true;entry.label=name.value;refreshLinks()};
-    url.oninput=()=>{entry.localLink=null;entry.url=url.value;refreshLinks()};
+    url.oninput=()=>{entry.localLink=null;entry.panel=null;entry.url=url.value;refreshLinks()};
     top.append(sel,wrap,del);bottom.append(name,url);row.append(top,bottom);$('edit').append(row)
   })
 }
@@ -17905,9 +18034,9 @@ for(let ev of ['dragover','drop'])window.addEventListener(ev,e=>{
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
 for(const [i,[name,svg]] of examples.entries()){
   const b=el('button',{textContent:name});b.dataset.index=i;
-  b.onclick=()=>{logoVersion++;logo=svg;originPreset=true;originSketch=null;filename=name+'.svg';if($('budget').value!=='auto')$('budget').value=i===1?'12':'24';$('strip').checked=false;assembleUI()};$('samples').append(b)
+  b.onclick=()=>{logoVersion++;logo=svg;originPreset=true;originSketch=null;filename=name+'.svg';if($('budget').value!=='auto'&&kind!=='nav')$('budget').value=i===1?'12':'24';$('strip').checked=false;assembleUI()};$('samples').append(b)
 }
-for(let b of $('types').children)b.onclick=()=>{kind=b.dataset.type;editor();assembleUI(true)};
+for(let b of $('types').children)b.onclick=()=>{kind=b.dataset.type;buttonMethod();editor();assembleUI(true)};
 for(const b of bgChoices){
   const key=b.dataset.bg,swatch=b.style.getPropertyValue('--swatch').trim();
   if(key in backdrops&&/^#[0-9a-f]{6}$/i.test(swatch))backdrops[key]=swatch.toLowerCase();
@@ -17947,9 +18076,9 @@ $('method').onchange=()=>{
 };
 for(let id of ['quality','block','strip','budget','goal','limit','deep'])$(id).onchange=()=>assembleUI(!!state);
 for(let id of ['palette','speed','gaps'])$(id).onchange=restyle;
-function download(data,type,ext){
+function download(data,type,ext,filename){
   const href=URL.createObjectURL(new Blob([data],{type}));
-  let link=el('a',{href,download:'Flutter_'+$('filename').textContent.replace(/\.svg$/i,'').replace(/[^\w가-힣.-]/g,'_').slice(0,64)+ext});
+  let link=el('a',{href,download:filename||'Flutter_'+$('filename').textContent.replace(/\.svg$/i,'').replace(/[^\w가-힣.-]/g,'_').slice(0,64)+ext});
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)
 }
 function widget(){
@@ -17961,9 +18090,9 @@ function vector(){
   const f=n=>Number(n.toFixed(model.solid?9:4));
   let result='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+model.width+' '+model.height+'">';
   if($('includeBg').checked)result+='<rect width="100%" height="100%" fill="'+model.bg+'"/>';
-  const texture=model.solid&&['fixed','source'].includes(model.style)&&!model.flat&&model.shots[0].url;
+  const texture=(model.solid||model.menu&&model.rigid)&&['fixed','source'].includes(model.style)&&!model.flat&&(model.shots?.[0].url||model.texture);
   if(texture){
-    const [l,top,w,h]=model.shots[0].rect;
+    const [l,top,w,h]=model.shots?.[0].rect||model.rect;
     result+='<defs><image id="original" width="'+w+'" height="'+h+'" preserveAspectRatio="none" xlink:href="'+texture+'"/></defs>';
   }
   for(const [i,t] of model.tiles.entries()){
@@ -17974,7 +18103,7 @@ function vector(){
     }
     const pose='translate('+f(x)+' '+f(y)+') rotate('+r*90+')',key='piece-'+i;
     if(texture){
-      const [l,top]=model.shots[0].rect,[u,v]=t[4][0];
+      const [l,top]=model.shots?.[0].rect||model.rect,[u,v]=t[4][0];
       result+='<g transform="'+pose+'" data-slot="'+slot+'"><clipPath id="cut'+i+'" clipPathUnits="userSpaceOnUse"><path id="'+key+'" clip-rule="evenodd" d="'+d+'"/></clipPath><g clip-path="url(#cut'+i+')"><use xlink:href="#original" x="'+f(l-u)+'" y="'+f(top-v)+'"/></g></g>'
     }else{
       const fill=model.flat&&['fixed','source'].includes(model.style)?model.flat:model.flow?tone(t,i,state):model.colors[i];
@@ -18311,7 +18440,7 @@ $('addSketch').onclick=async()=>{
 $('trace').onchange=()=>paint();
 function methodUI(){
   const grid=$('method').value==='grid',joint=isRigidSolver();
-  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid();
+  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid()||$('method').value==='menuCut';
   $('jointstats').hidden=!joint;$('jointopts').hidden=$('method').value!=='joint';
   $('vopts').hidden=!isVoronoi();$('vtools').hidden=!isVoronoi()&&!isSolid();
   $('deep').parentNode.hidden=isSolid();
@@ -18327,9 +18456,16 @@ function methodUI(){
   $('sceneOption').hidden=!freeMode||joint&&!isSolid();
   if(joint&&!isSolid()&&$('palette').value==='scene')$('palette').value='source'
 }
+function buttonMethod(){
+  const nav=!freeMode&&kind==='nav';
+  const opt=$('method').querySelector('[value="menuCut"]');
+  opt.hidden=opt.disabled=!nav;
+  $('method').value=freeMode?'cut':nav?'menuCut':'fit';
+  methodUI()
+}
 function setMode(mode){
   const flow=mode==='forms';
-  if(flow&&!freeMode&&kind==='nav'&&config().some(o=>o.titleKey))$('budget').value='auto';
+  if(flow&&!freeMode&&kind==='nav')$('budget').value='auto';
   freeMode=flow;++fileSerial;
   document.body.classList.toggle('free',flow);flag('modeTabs','mode',mode);
   $('forms').hidden=$('behavior').hidden=!flow;$('widgets').hidden=flow;
@@ -18339,7 +18475,7 @@ function setMode(mode){
   $('method').querySelector('[value="grid"]').disabled=flow;
   $('method').querySelector('[value="joint"]').disabled=!flow;
   for(let mode of ['cut','blend','voronoi'])$('method').querySelector('[value="'+mode+'"]').disabled=!flow;
-  $('method').value=flow?'cut':'fit';methodUI();
+  buttonMethod();
   pendingStop=null;editor();assembleUI()
 }
 for(const b of $('modeTabs').children)b.onclick=()=>setMode(b.dataset.mode);
@@ -18349,16 +18485,22 @@ $('hold').onchange=()=>{if(model?.flow){model.hold=Number($('hold').value);queue
 window.addEventListener('pagehide',()=>{workerIdle?.terminate();workerIdle=null});
 const demo=params.get('demo')??(document.referrer.startsWith('https://news.hada.io/')?'menu':'');
 const demoRoot='https://dbwls99706.github.io/flutter-inlay/';
-$('menuExample').onclick=()=>window.open('?lang='+document.documentElement.lang+'&demo=menu','_blank','noopener,noreferrer');
-if(demo==='menu'){
+$('menuExample').onclick=()=>{
+  if(!savedConfigs.nav.some(e=>e.titleKey))configureDemo();
+  else {kind='nav';setMode('widgets')}
+};
+function configureDemo(){
   kind='nav';
   savedConfigs.nav=[
     ['작업','편집기',demoRoot],
     ['재생','SVG 보기',demoRoot+'motion.svg'],
     ['코드','코드 예제',demoRoot+'npm/']
-  ].map(([icon,titleKey,url])=>({...pickConfig(icon),titleKey,url,localLink:url.endsWith('/')?url:null}));
+  ].map(([icon,titleKey,url],panel)=>({...pickConfig(icon),titleKey,url,panel,localLink:url.endsWith('/')?url:null}));
+  $('axis').value='row';
   setMode('widgets')
-}else{
+}
+if(demo==='menu')configureDemo();
+else{
   warmSolid();
   if(demo==='spring'){scenes=[springExample()];starter=false}
   setMode('forms')
@@ -18377,9 +18519,10 @@ $('fontFile').onchange=async e=>{
 // Use the same rigid trajectory as the editor. Only the temporary arrays
 // below receive samples. Exporting during playback cannot alter the playhead.
 function animatedSvg(){
-  if(!model?.flow||!model.solid||model.names.length<2)
+  const menu=model?.menu&&model.rigid;
+  if(!menu&&(!model?.flow||!model.solid||model.names.length<2))
     throw Error('고정 조각 모드에서 모양을 두 개 이상 추가하세요.');
-  const {tiles,names,ms,hold}=model,n=names.length,span=hold+ms,duration=n*span;
+  const {tiles,names,ms}=model,hold=menu?850:model.hold,n=menu?2:names.length,span=hold+ms,duration=n*span;
   const steps=Math.max(10,Math.min(60,Math.ceil(ms*.03),Math.floor(160000/(n*tiles.length))));
   const scene=model.style==='scene',paths=tiles.map(t=>t[5][0]);
   const tracks=tiles.map(()=>({xy:[],angle:[],fill:[],last:null}));
@@ -18401,11 +18544,13 @@ function animatedSvg(){
   record(0,0);
   for(let j=0;j<n;j++){
     const goal=(j+1)%n;
-    const plan=tiles.map(t=>({a:t[4][j],z:t[4][goal],color:atColour(t,j)}));
+    const plan=tiles.map(t=>({a:t[4][j],z:t[4][goal],color:menu?null:atColour(t,j)}));
     plan.source=j;
     if(hold)record(j*span+hold,j);
     for(let k=1;k<steps;k++){
-      rigidFlight(plan,goal,k/steps,sample,colors,paths);
+      if(menu){
+        for(let i=0;i<tiles.length;i++)buttonPose(i,plan[i].a,plan[i].z,k/steps,false,sample[i]??=[],goal)
+      }else rigidFlight(plan,goal,k/steps,sample,colors,paths);
       record(j*span+hold+ms*k/steps)
     }
     record((j+1)*span,goal)
@@ -18441,6 +18586,115 @@ function animatedSvg(){
   });
   return new XMLSerializer().serializeToString(root)
 }
+
+// Studio previews stay in the current document. No uploaded SVG markup or
+// user-supplied URL is ever embedded in the panel DOM.
+const menuPanels=(()=>{
+  const shell=$('stageShell'),deck=el('section',{id:'menuDeck',hidden:true});
+  deck.innerHTML=`<div class="deckNav"><button id="menuBack" type="button">←</button>
+    <div id="menuPages"></div></div>
+    <div id="menuContent">
+      <section id="menuEdit" hidden>
+        <div id="menuSamples"></div>
+        <button id="replaceMenuLogo" type="button"></button>
+        <button id="fullEditor" type="button"></button>
+      </section>
+      <section id="menuView" hidden>
+        <img id="menuPreview" alt="" width="960" height="470">
+        <div><button id="previewPlay" type="button"></button><button id="saveMenuSVG" type="button"></button></div>
+      </section>
+      <section id="menuCode" hidden>
+        <pre tabindex="0"><code id="menuSnippet" translate="no"></code></pre>
+        <div><button type="button" id="copyMenuCode"></button><button type="button" id="getWidget"></button></div>
+        <span id="menuCopyState" role="status"></span>
+      </section>
+    </div>`;
+  shell.append(deck);
+  const panels=Array.from($('menuContent').children),pages=panels.map((p,i)=>{
+    const b=el('button',{type:'button'});
+    b.setAttribute('aria-controls',p.id);b.onclick=()=>open(i);$('menuPages').append(b);return b
+  });
+  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let page=-1,src='',playing=false;
+  function animate(node,reverse=false){
+    node.getAnimations?.().forEach(a=>a.cancel());
+    if(reduced())return;
+    const frames=node===stage?[{opacity:0},{opacity:1}]:
+      [{opacity:0,transform:'translateY('+(reverse?-9:9)+'px)'},{opacity:1,transform:'translateY(0)'}];
+    node.animate?.(frames,
+      {duration:240,easing:'cubic-bezier(.2,.75,.2,1)'})
+  }
+  function release(){
+    if(src)URL.revokeObjectURL(src);
+    src='';$('menuPreview').removeAttribute('src')
+  }
+  function preview(play){
+    release();
+    playing=play&&model.rigid;
+    const content=playing?animatedSvg():vector();
+    src=URL.createObjectURL(new Blob([content],{type:'image/svg+xml'}));
+    $('menuPreview').src=src;
+    $('previewPlay').hidden=!model.rigid;
+    $('previewPlay').textContent=tr(playing?'정지':'재생')
+  }
+  function localize(){
+    if(page<0)return;
+    $('menuBack').setAttribute('aria-label',tr('메뉴로 돌아가기'));
+    pages.forEach((b,i)=>{
+      const entry=model.buttons.find(e=>e.panel===i);
+      b.hidden=!entry;b.textContent=entry?.label||''
+    });
+    for(const [id,label] of Object.entries({replaceMenuLogo:'내 SVG로 바꾸기',fullEditor:'자유 변신 편집기',getWidget:'HTML 위젯 저장',
+      copyMenuCode:'코드 복사',saveMenuSVG:'SVG 저장',previewPlay:playing?'정지':'재생'}))$(id).textContent=tr(label);
+    $('menuSnippet').textContent='<iframe src="./menu.html"\n  title="'+tr('로고 메뉴')+'"\n  style="width:100%;border:0;\n         height:calc(49vw + 158px)">\n</iframe>';
+    $('menuCopyState').textContent='';
+    $('menuSamples').replaceChildren();
+    for(const [i,[name,raw]] of examples.slice(0,5).entries()){
+      const b=el('button',{type:'button'});
+      b.setAttribute('aria-label',tr(name));b.setAttribute('aria-pressed',String(logo===raw));
+      b.append(el('img',{alt:'',width:44,height:44,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw)}));
+      b.onclick=()=>{close(false);$('samples').children[i].click();$('menuToggle').focus({preventScroll:true})};
+      $('menuSamples').append(b)
+    }
+  }
+  function open(i){
+    const prev=page;
+    page=i;selected=model.buttons.findIndex(e=>e.panel===i);stage.inert=true;stage.setAttribute('aria-hidden','true');
+    deck.hidden=false;shell.classList.add('viewing');
+    panels.forEach((p,j)=>{p.hidden=i!==j;pages[j].setAttribute('aria-pressed',String(i===j))});
+    if(i!==1)release();
+    localize();statusUI();
+    animate(prev<0?deck:panels[i],i<prev);
+    pages[i].focus({preventScroll:true});
+    if(i===1)preview(!reduced())
+  }
+  function close(focus=true){
+    if(page<0)return;
+    const old=selected;page=-1;selected=-1;release();
+    deck.hidden=true;stage.inert=false;stage.removeAttribute('aria-hidden');shell.classList.remove('viewing');
+    if(focus){
+      statusUI();paint();animate(stage,true);
+      $('targetBtns').children[old]?.focus({preventScroll:true})
+    }
+  }
+  $('menuBack').onclick=()=>close();
+  $('replaceMenuLogo').onclick=()=>$('source').click();
+  $('fullEditor').onclick=()=>{close(false);setMode('forms');document.querySelector('[data-mode=forms]').focus({preventScroll:true})};
+  $('previewPlay').onclick=()=>preview(!playing);
+  $('saveMenuSVG').onclick=()=>download(model.rigid?animatedSvg():vector(),'image/svg+xml;charset=utf-8','_menu.svg');
+  $('getWidget').onclick=()=>download(widget(),'text/html;charset=utf-8','.html','menu.html');
+  $('copyMenuCode').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText($('menuSnippet').textContent);
+      $('menuCopyState').textContent=tr('복사했어요.')
+    }catch{
+      const range=document.createRange();range.selectNodeContents($('menuSnippet'));
+      const s=window.getSelection();s.removeAllRanges();s.addRange(range);
+      $('menuCopyState').textContent=tr('선택한 코드를 복사하세요.')
+    }
+  };
+  return {open,close,localize,active:()=>page>=0,restyle:()=>{if(page===1)preview(playing)}}
+})();
 
 // Studio-only controls. Exported widgets keep their own small player.
 (()=>{
@@ -18511,7 +18765,7 @@ function animatedSvg(){
     }
   }
   $('expand').onclick=toggleZoom;
-  $('feed').onclick=()=>{if(model?.menu&&!state)$('start').click()};
+
   $('addScene').onclick=()=>{
     const panel=$('addPanel');
     panel.scrollIntoView?.({block:'nearest'});
@@ -18561,8 +18815,9 @@ function animatedSvg(){
   $('revert').onclick=()=>recall(undo,redo);$('restore').onclick=()=>recall(redo,undo);
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){
+      if(menuPanels.active()){menuPanels.close();return}
       if(document.body.classList.contains('zoom')){toggleZoom();return}
-      if(model?.menu&&state&&stage.contains(e.target)){switchState(0);$('fold').focus({preventScroll:true});return}
+      if(model?.menu&&state&&stage.contains(e.target)){switchState(0);$('menuToggle').focus({preventScroll:true});return}
       const m=menus.find(m=>m.open);if(m){m.open=false;m.querySelector('summary').focus()}
       return
     }

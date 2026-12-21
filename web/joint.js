@@ -367,7 +367,7 @@ async function buildJoint(mod,arts,names,goal,progress){
   parts=result.parts;
   const metrics=result.metrics,same=metrics.map(m=>m.iou>=99.995);
   const boxes=inputs.map((s,j)=>boundsOf([...s.rings,...parts.flatMap(p=>placeLoops(p.g,p.moves[j]))]));
-  const scale=Math.min(...boxes.map(b=>Math.min(399/Math.max(Math.abs(b.l),Math.abs(b.r)),180/Math.max(Math.abs(b.t),Math.abs(b.b)))));
+  const scale=Math.min(goal.maxScale??Infinity,...boxes.map(b=>Math.min(399/Math.max(Math.abs(b.l),Math.abs(b.r)),180/Math.max(Math.abs(b.t),Math.abs(b.b)))));
   const screen=([x,y])=>[480+x*scale,235+y*scale];
   const solid=result.method==='solid';
   // Flat vector inks are clipped once in the fixed local coordinate

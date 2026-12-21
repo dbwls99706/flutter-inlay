@@ -1,11 +1,14 @@
 <div class="frame">
+  <div id="stageShell">
   <div class="scene" id="stage">
     <canvas id="picture" width="1920" height="920" aria-label="SVG 조각 애니메이션"></canvas>
     <button type="button" id="start" aria-label="로고를 펼쳐 버튼으로 만들기"></button>
     <div id="targetBtns" hidden></div>
     <div class="stamp"><b id="phase">로고</b><span id="count"></span></div>
   </div>
+  </div>
   <div class="readout">
+    <button type="button" id="menuToggle" aria-controls="stageShell" aria-expanded="false" hidden></button>
     <div id="feed" role="status">조각 계산 중…</div>
     <div id="dots" class="flowOnly"></div>
     <div id="playbar" hidden><input type="range" id="seek" aria-label="재생 위치" min="0" max="1000" value="0"><span id="clock"></span></div>

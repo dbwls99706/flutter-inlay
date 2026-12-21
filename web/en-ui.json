@@ -1,5 +1,9 @@
 {
-  "로고로 메뉴 열기 ↗":"Logo menu ↗", "편집기":"Editor", "SVG 보기":"Play SVG", "코드 예제":"Code", "코드":"Code",
+  "세 메뉴는 미리보기 안에서 열려요. 주소를 바꾸면 이 탭에서 해당 링크로 이동해요.":"These menus open in the preview. Edit a URL to follow that link in this tab.",
+  "메뉴로 돌아가기":"Back to menu", "내 SVG로 바꾸기":"Use my SVG", "자유 변신 편집기":"Open shape editor", "로고 메뉴":"Logo menu",
+  "코드 복사":"Copy code", "HTML 위젯 저장":"Save HTML widget", "SVG 저장":"Save SVG", "정지":"Stop", "복사했어요.":"Copied.", "선택한 코드를 복사하세요.":"Copy the selected code.",
+  "이동과 회전 · 자동 정밀":"Rigid · auto fit",
+  "로고로 메뉴 열기":"Logo menu", "편집기":"Editor", "SVG 보기":"Play SVG", "코드 예제":"Code", "코드":"Code",
   "나비":"Butterfly", "돛단배":"Sailboat", "날개":"Wings", "파도":"Waves", "고리":"Ring", "검정 물고기":"Black fish",
   "물고기":"Fish", "하트":"Heart", "별":"Star", "초승달":"Crescent", "번개":"Lightning", "꽃":"Flower", "산":"Mountains",
   "종이비행기":"Paper plane", "다이아":"Diamond", "음표":"Note", "홈":"Home", "메일":"Mail", "보내기":"Send", "사람":"Person",

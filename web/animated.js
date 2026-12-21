@@ -1,9 +1,10 @@
 // Use the same rigid trajectory as the editor. Only the temporary arrays
 // below receive samples. Exporting during playback cannot alter the playhead.
 function animatedSvg(){
-  if(!model?.flow||!model.solid||model.names.length<2)
+  const menu=model?.menu&&model.rigid;
+  if(!menu&&(!model?.flow||!model.solid||model.names.length<2))
     throw Error('고정 조각 모드에서 모양을 두 개 이상 추가하세요.');
-  const {tiles,names,ms,hold}=model,n=names.length,span=hold+ms,duration=n*span;
+  const {tiles,names,ms}=model,hold=menu?850:model.hold,n=menu?2:names.length,span=hold+ms,duration=n*span;
   const steps=Math.max(10,Math.min(60,Math.ceil(ms*.03),Math.floor(160000/(n*tiles.length))));
   const scene=model.style==='scene',paths=tiles.map(t=>t[5][0]);
   const tracks=tiles.map(()=>({xy:[],angle:[],fill:[],last:null}));
@@ -25,11 +26,13 @@ function animatedSvg(){
   record(0,0);
   for(let j=0;j<n;j++){
     const goal=(j+1)%n;
-    const plan=tiles.map(t=>({a:t[4][j],z:t[4][goal],color:atColour(t,j)}));
+    const plan=tiles.map(t=>({a:t[4][j],z:t[4][goal],color:menu?null:atColour(t,j)}));
     plan.source=j;
     if(hold)record(j*span+hold,j);
     for(let k=1;k<steps;k++){
-      rigidFlight(plan,goal,k/steps,sample,colors,paths);
+      if(menu){
+        for(let i=0;i<tiles.length;i++)buttonPose(i,plan[i].a,plan[i].z,k/steps,false,sample[i]??=[],goal)
+      }else rigidFlight(plan,goal,k/steps,sample,colors,paths);
       record(j*span+hold+ms*k/steps)
     }
     record((j+1)*span,goal)

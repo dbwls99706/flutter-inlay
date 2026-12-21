@@ -79,7 +79,8 @@ async function run(){
     entry().value='집';entry().oninput();
     $('language').click();$('language').click();
     assert.equal(entry().value,'집');
-    assert.equal($('targetBtns').firstElementChild.title,'집');
+    assert.equal($('targetBtns').firstElementChild.getAttribute('aria-label'),'집');
+    assert(!$('targetBtns').firstElementChild.hasAttribute('title'));
     assert.deepEqual(errors,[]);
     console.log('Language detection, deep link, fixed and auto cuts, text preservation, player and errors PASS')
   }finally{w.close()}

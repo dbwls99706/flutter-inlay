@@ -53,9 +53,10 @@ function buildAtlas(im){
 function drawRigid(scale,pick){
   const {tiles,gap}=model;
   const keep=['fixed','source'].includes(model.style);
-  if(keep&&!inks[0]&&!model.painted&&!model.flat&&model.shots[0].url)return;
-  const atlas=inks[0]&&keep&&!model.painted&&!model.flat?buildAtlas(inks[0]):null;
-  const edge=gap||Math.abs(currentStop-Math.round(currentStop))<.055;
+  const source=model.flow?inks[0]:textureImage;
+  if(keep&&!source&&!model.painted&&!model.flat&&model.shots[0].url)return;
+  const atlas=source&&keep&&!model.painted&&!model.flat?buildAtlas(source):null;
+  const edge=gap||(model.flow?Math.abs(currentStop-Math.round(currentStop))<.055:!isMoving);
   cx.lineJoin='round';cx.lineWidth=gap?1.12:.40;
   for(let i=0;i<tiles.length;i++){
     const t=tiles[i],marked=i===pick;
@@ -138,7 +139,7 @@ function paint(){
   if(pick>=0){
     let p=poses[pick];cx.beginPath();cx.arc(p[0],p[1],Math.max(15,pitch*(tiles[pick][0]||1)*.82),0,Math.PI*2);cx.lineWidth=2;cx.strokeStyle=model.light?'#6d4c00':'#baff34';cx.stroke();
   }
-  if(!isMoving&&state&&selected>=0&&!model.music){
+  if(!isMoving&&state&&selected>=0&&!model.music&&!model.menu){
     const p=model.buttonsXY[selected];cx.fillStyle=model.light?'#1e2125':'#ffa860';cx.fillRect(p[0]-16,p[1]+p[3]*.48,32,4)
   }
 }
@@ -151,6 +152,11 @@ function tint(){
 }
 function statusUI(){
   stage.classList.toggle('open',!!state);
+  $('menuToggle').hidden=!model.menu;
+  if(model.menu){
+    $('menuToggle').textContent=tr(state?'로고로 돌아가기':'로고를 눌러 메뉴 열기');
+    $('menuToggle').setAttribute('aria-expanded',String(!!state))
+  }
   if(model.flow){flowHUD();return}
   $('fold').textContent=model.menu?tr(state?'메뉴 닫기':'메뉴 열기'):state?tr('로고로 접기'):tr('UI로 펼치기');
   $('playbar').hidden=!(model.music&&state);
@@ -163,9 +169,7 @@ function statusUI(){
   $('feed').textContent=!state?tr('로고를 누르면 조각이 펼쳐집니다'):model.music?('0'+(idx+1)+'  /  '+tr(titles[idx])+(active?tr(' · 재생 중'):'')):selected>=0?tr('{0} 선택됨',model.buttons[selected].label):model.buttons.map(x=>x.label).join('   ·   ');
   if(model.menu){
     $('start').setAttribute('aria-label',tr('로고를 눌러 메뉴 열기'));
-    for(const [j,button] of Array.from(list).entries())button.classList.toggle('external',/^(https?:|mailto:)/i.test(model.buttons[j].url));
-    if(!state)$('feed').textContent=tr('로고를 눌러 메뉴 열기');
-    else if(selected<0&&model.buttons.every(b=>b.url&&!b.url.startsWith('#')))$('feed').textContent=tr('메뉴를 선택하면 새 탭에서 열려요')
+    if(!state)$('feed').textContent=tr('로고를 눌러 메뉴 열기')
   }
   $('phase').textContent=!state?tr('로고'):model.music?tr('플레이어'):tr('버튼');
   if(model.music)timer()
@@ -182,13 +186,36 @@ function action(j){
   if(model.music){try{soundAction(j)}catch{notice('현재 브라우저에서 소리를 재생할 수 없어요.')}return}
   selected=selected===j?-1:j;
   const entry=model.buttons[j],url=safeLink(entry.url);
-  if(url){if(url.startsWith('#'))location.hash=url;else window.open(url,'_blank','noopener,noreferrer')}
+  if(model.menu&&entry.panel!=null&&typeof menuPanels!=='undefined'){
+    menuPanels.open(entry.panel)
+  }else if(url){
+    if(url.startsWith('#'))location.hash=url;
+    else if(model.menu)location.assign(url);
+    else window.open(url,'_blank','noopener,noreferrer')
+  }
   document.dispatchEvent(new CustomEvent('flutter-action',{detail:{index:j,label:entry.label,active:selected===j}}));
   statusUI();paint()
+}
+function buttonPose(i,a,z,f,slow,p,goal){
+  const t=model.tiles[i];
+  let k=Math.min(1,Math.max(0,(f-.14*((i*13)%41)/40)/.86));
+  k=k*k*k*(10-15*k+6*k*k);
+  p[3]=(a[3]||0)*(1-k)+Number(goal===1)*k;
+  p[4]=(a[4]||0)*(1-k)+Number(goal===2)*k;
+  let arc=4*k*(1-k),dist=Math.min(1,Math.hypot(z[0]-a[0],z[1]-a[1])/115);
+  arc*=dist*(slow ? .22 : 1);
+  let rot=(((z[2]-a[2])%4+6)%4)-2;
+  p[0]=a[0]+(z[0]-a[0])*k+arc*(i%2?-1:1)*(10+i*27%45);
+  p[1]=a[1]+(z[1]-a[1])*k+arc*(i*31%132-66);
+  p[2]=a[2]+rot*k+arc*(i%2?1:-1)*.54;
+  const margin=(t[0]||1)*model.pitch*.708;
+  p[0]=Math.min(model.width-margin,Math.max(margin,p[0]));
+  p[1]=Math.min(model.height-margin,Math.max(margin,p[1]));
 }
 function switchState(goal,instant=false){
   if(!model)return;
   if(model.flow){jump(goal,instant);return}
+  if(model.menu&&typeof menuPanels!=='undefined')menuPanels.close(false);
   if(!goal){halt();selected=-1}
   const focusMenu=model.menu&&goal&&document.activeElement===$('start')&&$('start').matches(':focus-visible');
   const old=state;state=goal;cancelAnimationFrame(raf);
@@ -199,19 +226,7 @@ function switchState(goal,instant=false){
     for(let i=0;i<model.tiles.length;i++){
       let t=model.tiles[i],a=from[i],z=t[4][goal],p=poses[i];
       if(f===1){p[0]=z[0];p[1]=z[1];p[2]=z[2];p[3]=+(goal===1);p[4]=+(goal===2);continue}
-      let k=Math.min(1,Math.max(0,(f-.14*((i*13)%41)/40)/.86));
-      k=k*k*k*(10-15*k+6*k*k);
-      p[3]=(a[3]||0)*(1-k)+Number(goal===1)*k;
-      p[4]=(a[4]||0)*(1-k)+Number(goal===2)*k;
-      let arc=4*k*(1-k),dist=Math.min(1,Math.hypot(z[0]-a[0],z[1]-a[1])/115);
-      arc*=dist*(slow ? .22 : 1);
-      let rot=(((z[2]-a[2])%4+6)%4)-2;
-      p[0]=a[0]+(z[0]-a[0])*k+arc*(i%2?-1:1)*(10+i*27%45);
-      p[1]=a[1]+(z[1]-a[1])*k+arc*(i*31%132-66);
-      p[2]=a[2]+rot*k+arc*(i%2?1:-1)*.54;
-      const margin=(t[0]||1)*model.pitch*.708;
-      p[0]=Math.min(model.width-margin,Math.max(margin,p[0]));
-      p[1]=Math.min(model.height-margin,Math.max(margin,p[1]));
+      buttonPose(i,a,z,f,slow,p,goal)
     }
     if(f===1){
       isMoving=false;statusUI();
@@ -222,6 +237,7 @@ function switchState(goal,instant=false){
   frame(started)
 }
 function mount(next){
+  if(typeof menuPanels!=='undefined')menuPanels.close(false);
   $('live').classList.remove('loading');
   halt();idx=0;elapsed=0;selected=-1;state=0;model=next;isMoving=false;cancelAnimationFrame(raf);
   const px=canvas.clientWidth;
@@ -230,12 +246,14 @@ function mount(next){
   $('count').textContent=pieceCount(model.tiles.length);
   stage.classList.toggle('menuDemo',!!model.menu);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
-    let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);b.title=model.buttons[j].label;
+    let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);if(!model.menu)b.title=model.buttons[j].label;
+    if(model.menu){y=model.height*.55;h=model.height*.68;w=Math.min(w,model.width*.26)}
     Object.assign(b.style,{left:(x-w/2)*100/model.width+'%',top:(y-h/2)*100/model.height+'%',width:w*100/model.width+'%',height:h*100/model.height+'%'});
     b.onclick=()=>action(j);$('targetBtns').appendChild(b);
   });
   loadInk(model);poses=model.tiles.map(t=>t[4][0].slice(0,3));resetFlow();tint();statusUI();
 }
+$('menuToggle').onclick=()=>switchState(state?0:1);
 $('fold').onclick=()=>switchState(state?0:1);$('start').onclick=()=>model?.flow?jump(state+1):switchState(1);
 $('mark').onchange=()=>{showPiece=$('mark').checked;paint()};
 $('repeat').onclick=()=>{if(!model)return;switchState(0,true);switchState(1)};

@@ -1,7 +1,7 @@
 // This small vocabulary travels with the exported HTML player. The editor
 // registers the rest of its messages separately, before mounting the UI.
 const playerWords = {en: {
-  '로고를 눌러 메뉴 열기':'Click the logo to open the menu','메뉴를 선택하면 새 탭에서 열려요':'Choose a link to open it in a new tab',
+  '로고를 눌러 메뉴 열기':'Click the logo to open the menu','로고로 돌아가기':'Back to logo',
   '메뉴 열기':'Open menu','메뉴 닫기':'Close menu',
   '로고로 접기':'Show logo','UI로 펼치기':'Show buttons','일시정지':'Pause','재생':'Play',
   '로고를 누르면 조각이 펼쳐집니다':'Click the logo to reveal the buttons',

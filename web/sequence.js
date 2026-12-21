@@ -285,7 +285,7 @@ $('addSketch').onclick=async()=>{
 $('trace').onchange=()=>paint();
 function methodUI(){
   const grid=$('method').value==='grid',joint=isRigidSolver();
-  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid();
+  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid()||$('method').value==='menuCut';
   $('jointstats').hidden=!joint;$('jointopts').hidden=$('method').value!=='joint';
   $('vopts').hidden=!isVoronoi();$('vtools').hidden=!isVoronoi()&&!isSolid();
   $('deep').parentNode.hidden=isSolid();
@@ -301,9 +301,16 @@ function methodUI(){
   $('sceneOption').hidden=!freeMode||joint&&!isSolid();
   if(joint&&!isSolid()&&$('palette').value==='scene')$('palette').value='source'
 }
+function buttonMethod(){
+  const nav=!freeMode&&kind==='nav';
+  const opt=$('method').querySelector('[value="menuCut"]');
+  opt.hidden=opt.disabled=!nav;
+  $('method').value=freeMode?'cut':nav?'menuCut':'fit';
+  methodUI()
+}
 function setMode(mode){
   const flow=mode==='forms';
-  if(flow&&!freeMode&&kind==='nav'&&config().some(o=>o.titleKey))$('budget').value='auto';
+  if(flow&&!freeMode&&kind==='nav')$('budget').value='auto';
   freeMode=flow;++fileSerial;
   document.body.classList.toggle('free',flow);flag('modeTabs','mode',mode);
   $('forms').hidden=$('behavior').hidden=!flow;$('widgets').hidden=flow;
@@ -313,7 +320,7 @@ function setMode(mode){
   $('method').querySelector('[value="grid"]').disabled=flow;
   $('method').querySelector('[value="joint"]').disabled=!flow;
   for(let mode of ['cut','blend','voronoi'])$('method').querySelector('[value="'+mode+'"]').disabled=!flow;
-  $('method').value=flow?'cut':'fit';methodUI();
+  buttonMethod();
   pendingStop=null;editor();assembleUI()
 }
 for(const b of $('modeTabs').children)b.onclick=()=>setMode(b.dataset.mode);
@@ -323,16 +330,22 @@ $('hold').onchange=()=>{if(model?.flow){model.hold=Number($('hold').value);queue
 window.addEventListener('pagehide',()=>{workerIdle?.terminate();workerIdle=null});
 const demo=params.get('demo')??(document.referrer.startsWith('https://news.hada.io/')?'menu':'');
 const demoRoot='https://dbwls99706.github.io/flutter-inlay/';
-$('menuExample').onclick=()=>window.open('?lang='+document.documentElement.lang+'&demo=menu','_blank','noopener,noreferrer');
-if(demo==='menu'){
+$('menuExample').onclick=()=>{
+  if(!savedConfigs.nav.some(e=>e.titleKey))configureDemo();
+  else {kind='nav';setMode('widgets')}
+};
+function configureDemo(){
   kind='nav';
   savedConfigs.nav=[
     ['작업','편집기',demoRoot],
     ['재생','SVG 보기',demoRoot+'motion.svg'],
     ['코드','코드 예제',demoRoot+'npm/']
-  ].map(([icon,titleKey,url])=>({...pickConfig(icon),titleKey,url,localLink:url.endsWith('/')?url:null}));
+  ].map(([icon,titleKey,url],panel)=>({...pickConfig(icon),titleKey,url,panel,localLink:url.endsWith('/')?url:null}));
+  $('axis').value='row';
   setMode('widgets')
-}else{
+}
+if(demo==='menu')configureDemo();
+else{
   warmSolid();
   if(demo==='spring'){scenes=[springExample()];starter=false}
   setMode('forms')
