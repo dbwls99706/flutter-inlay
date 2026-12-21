@@ -121,32 +121,12 @@ function menuEnvelope(doc,box,tolerance){
   return {rings:union,curved,w:w*k,h:h*k}
 }
 
-// For masks, transforms and strokes, use the browser's composited alpha.
-// Offset by the simplifier's error bound, then check the result against
-// the unsimplified source. The traced pixels never replace the artwork.
-function expandedMenu(rings,amount){
-  const offset=new CL.ClipperOffset(3,.1*S),out=[];
-  offset.AddPaths(rings.map(ij),CL.JoinType.jtMiter,CL.EndType.etClosedPolygon);
-  offset.Execute(out,amount*S);
-  return out.map(xy)
-}
-function chooseMenuCover(doc,box,im,coarse=false){
+async function chooseMenuCover(doc,box,im,ticket,coarse=false){
   const ink=menuInk(im);
   const w=ink.width,h=ink.height,k=1000/Math.max(...box.slice(2)),W=k*box[2],H=k*box[3];
   const pixels=ink.getContext('2d').getImageData(0,0,w,h).data;
-  function encloses(rings,margin){
-    const scaled=mapLoops(rings,([x,y])=>[x*w/W,y*h/H]);
-    const mask=margin?expandedMenu(scaled,margin):scaled;
-    for(let y=0;y<h;y++){
-      const xs=scanSpans(mask,y+.5);
-      for(let x=0,i=0;x<w;x++){
-        if(!pixels[(y*w+x)*4+3])continue;
-        while(i<xs.length&&xs[i]<x+.5)i++;
-        if(!(i%2))return false
-      }
-    }
-    return true
-  }
+  const input={w,h,W,H,pixels};
+  const check=async()=>{if(ticket!==sequence)throw Error('이전 계산 중단')};
   // Prefer the coarsest enclosure within the area budget. Measure the
   // budget against a much finer outline, independently of SVG opacity.
   const fine=menuEnvelope(doc,box,.15);
@@ -161,18 +141,18 @@ function chooseMenuCover(doc,box,im,coarse=false){
         if(massOf(trial.rings)<=area*1.0035||trial.rings.flat().length>=124)break
       }
     }
-    if(encloses(chosen.rings,1.5))return chosen
+    const result=await computeJoint(compiled,{...input,chosen},{menuCover:true},check);
+    await check();
+    if(result.valid)return chosen
   }
   const enlarged=document.createElement('canvas');
   enlarged.width=w*2;enlarged.height=h*2;
   enlarged.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,w*2,h*2);
-  const tolerance=1.65;
-  const traced=traceGeometry({texture:enlarged,tolerance}).flat();
-  enlarged.width=enlarged.height=1;
-  for(const margin of [tolerance+.12,tolerance+1,2*tolerance+2]){
-    const rings=booleanCut(mapLoops(expandedMenu(traced,margin),([x,y])=>[x*W/(2*w),y*H/(2*h)]),
-      [[[0,0],[W,0],[W,H],[0,H]]],0);
-    if(rings.length&&encloses(rings,0))return {rings,w:W,h:H,raster:true}
-  }
-  throw Error('윤곽을 추출할 수 없어요.')
+  const read=()=>({...input,large:enlarged.getContext('2d').getImageData(0,0,w*2,h*2).data});
+  try{
+    await new Promise(ok=>setTimeout(ok,0));
+    await check();
+    const data=read();
+    return await computeJoint(compiled,data,{menuCover:true},check,[data.large.buffer],read)
+  }finally{enlarged.width=enlarged.height=1}
 }

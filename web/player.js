@@ -113,7 +113,9 @@ function paint(){
   const pick=showPiece?Math.floor(tiles.length*.17):-1;
   // When all windows coincide in their original frame their union is the
   // source itself. Rasterize that union once to avoid alpha seams.
-  if(model.adaptive&&!state&&!isMoving&&pick<0&&!gap&&textureImage){
+  const sheet=model.adaptive&&isMoving&&pick<0&&!gap&&textureImage&&menuSprites(model,textureImage);
+  if(sheet)drawMenuSprites(sheet,scale);
+  else if(model.adaptive&&!state&&!isMoving&&pick<0&&!gap&&textureImage){
     cx.setTransform(scale,0,0,scale,0,0);cx.drawImage(textureImage,...model.rect)
   }else if(model.adaptive&&state&&!isMoving&&pick<0&&!gap&&textureImage){
     cx.setTransform(scale,0,0,scale,0,0);
@@ -252,7 +254,7 @@ function mount(next){
   $('live').classList.remove('loading');
   halt();idx=0;elapsed=0;selected=-1;state=0;model=next;isMoving=false;cancelAnimationFrame(raf);
   const px=canvas.clientWidth;
-  const ratio=model.solid&&px?Math.max(1,Math.min(2,px*(window.devicePixelRatio||1)/model.width)):2;
+  const ratio=(model.solid||model.adaptive)&&px?Math.max(1,Math.min(2,px*(window.devicePixelRatio||1)/model.width)):2;
   canvas.width=Math.round(ratio*model.width);canvas.height=Math.round(ratio*model.height);canvas.style.aspectRatio=model.width+'/'+model.height;
   $('count').textContent=menuCount();
   stage.classList.toggle('menuDemo',!!model.menu);
@@ -262,7 +264,11 @@ function mount(next){
     Object.assign(b.style,{left:(x-w/2)*100/model.width+'%',top:(y-h/2)*100/model.height+'%',width:w*100/model.width+'%',height:h*100/model.height+'%'});
     b.onclick=()=>action(j);$('targetBtns').appendChild(b);
   });
-  loadInk(model);poses=model.tiles.map(t=>t[4][0].slice(0,3));resetFlow();tint();statusUI();
+  loadInk(model);
+  if(next.adaptive&&window.requestIdleCallback)window.requestIdleCallback(()=>{
+    if(model===next&&textureImage&&!isMoving)menuSprites(next,textureImage)
+  });
+  poses=model.tiles.map(t=>t[4][0].slice(0,3));resetFlow();tint();statusUI();
 }
 $('menuToggle').onclick=()=>switchState(state?0:1);
 $('fold').onclick=()=>switchState(state?0:1);$('start').onclick=()=>model?.flow?jump(state+1):switchState(1);

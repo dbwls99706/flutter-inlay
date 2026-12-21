@@ -34,7 +34,15 @@ function exercise({w,$,errors,downloads},studio,custom){
         assert(Math.abs(y-v+dx*Math.sin(a)+dy*Math.cos(a))<=h/2+1e-6)
       }
     }
-    if(custom==='Cloud')assert(m.tiles.length<250);
+    if(custom==='Cloud')assert(m.tiles.length<150);
+    if(custom==='Compass')assert(m.tiles.length<330);
+    if(studio){
+      const atlas=w.eval('menuSprites(model,textureImage)');
+      assert.equal(atlas.items.length,m.tiles.length);
+      assert.equal(w.eval('menuSprites(model,textureImage)'),atlas);
+      assert(atlas.items.every(p=>p.x>=0&&p.y>=0&&p.x+p.w<=atlas.pic.width&&p.y+p.h<=atlas.pic.height));
+      if(custom==='Cloud'||custom==='Compass')assert(m.rowSavings>0)
+    }
     assert.match(m.texture,/^data:image\/svg\+xml;base64,/);
   }else assert.deepEqual(groups,[8,8,8]);
   const toggle=$('menuToggle');

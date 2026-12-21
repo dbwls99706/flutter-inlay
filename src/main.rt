@@ -386,6 +386,76 @@ fn correlate(input:&[u8])->Option<Vec<u8>> {
     Some(out)
 }
 
+// Command 253. A strip has four types of destination rows. A boundary
+// splits exactly the stock cells whose open vertical span contains it.
+// The accumulated length depends only on the four counts. Use that as
+// the state of a shortest path instead of enumerating row permutations.
+// Positions are fixed point for ranking only. The caller clips in f64.
+fn row_word(data:&[u8],i:usize)->usize {
+    data[i] as usize+256*(data[i+1] as usize)
+}
+fn row_order(data:&[u8])->Option<Vec<u8>> {
+    if data.len()<16 {return None;}
+    let n=row_word(data,2);
+    if n==0 || n>1024 || data.len()!=16+4*n {return None;}
+    let mut size=[0usize;4];
+    let mut stride=[0usize;4];
+    let mut span=[0usize;4];
+    let mut states=1usize;
+    let mut total=0usize;
+    for j in 0..4 {
+        size[j]=data[4+j] as usize;
+        span[j]=row_word(data,8+2*j);
+        stride[j]=states;
+        states*=size[j]+1;
+        total+=size[j]*span[j];
+        if states>32768 || size[j]>40 || span[j]==0 {return None;}
+    }
+    if total==0 || total>65535 {return None;}
+    let mut edges=Vec::new();
+    for _i in 0..=total {edges.push(0i32);}
+    for i in 0..n {
+        let a=row_word(data,16+i*4);
+        let b=row_word(data,18+i*4);
+        if a>b || b>total {return None;}
+        if b>a+1 {
+            edges[a+1]+=1;
+            edges[b]-=1;
+        }
+    }
+    for i in 1..=total {
+        let prev=edges[i-1];
+        edges[i]+=prev;
+    }
+    let mut cost=Vec::new();
+    let mut via=Vec::new();
+    cost.push(0i32);
+    via.push(0usize);
+    for i in 1..states {
+        let mut y=0usize;
+        let mut best=1000000i32;
+        let mut choice=0usize;
+        for j in 0..4 {
+            let m=(i/stride[j])%(size[j]+1);
+            if m>0 {
+                y+=m*span[j];
+                let v=cost[i-stride[j]];
+                if v<=best {best=v;choice=j;}
+            }
+        }
+        cost.push(best+edges[y]);
+        via.push(choice);
+    }
+    let mut out=Vec::new();
+    let mut i=states-1;
+    while i>0 {
+        let j=via[i];
+        out.push(j as u8);
+        i-=stride[j];
+    }
+    Some(out)
+}
+
 fn main() -> u8 {
     let mut buf=[0u8;8192];
     let mut input=Vec::new();
@@ -396,7 +466,7 @@ fn main() -> u8 {
         input.extend_from_slice(&buf[..n]);
     }
     if input.len()<4 {return 4;}
-    let value=if input[0]==252 {correlate(&input)} else if input[0]==251 {matching(&input)} else if input[0]==250 {allot(&input)} else {assemble(&input)};
+    let value=if input[0]==253 {row_order(&input)} else if input[0]==252 {correlate(&input)} else if input[0]==251 {matching(&input)} else if input[0]==250 {allot(&input)} else {assemble(&input)};
     let Some(out)=value else {return 4;};
     let mut i=0;
     while i<out.len() {

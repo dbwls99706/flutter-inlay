@@ -26,6 +26,8 @@ In the standard three-button layout, every moving piece goes into the grid, play
 
 Straight outlines can go directly to the polygon solver. For curves, the editor tries parallel cuts in two directions at several widths. It folds the ends of the bands by half turns and combines adjacent pieces that make the same move. The bands exist only during planning. During playback each piece translates and rotates as a single unit.
 
+Rattle searches for an order of icon rows that cuts across fewer pieces. The editor tries that order and the original order, counts the pieces after joining neighbours and checks the finished geometry. The search runs in a Web Worker when available. While the pieces move, the canvas reuses a single sheet of clipped images. At rest and in SVG exports the original SVG supplies the artwork.
+
 The area checks cover the cut polygons. The separate icon scores compare rendered alpha against each reference at 768 × 768. Curved edges can leave small gaps, and a 65% opaque logo can score about 65% against an opaque reference. Complex artwork can still need hundreds of pieces. The search guarantees neither a perfect visual match nor a global minimum. Custom links open in the same tab.
 
 [Turn the butterfly into 봄](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=spring), the Korean word for spring. Try **24** under **Pieces**, then switch back to **Auto · precise**. Watch the left end of the middle stroke as the pieces settle.

@@ -96,3 +96,47 @@ function menuLayers(m,image){
   menuLayerCache.set(image,layers);
   return layers
 }
+// A padded texture atlas is used only in flight. Each sprite contains
+// exactly one clipped region. The SVG and resting layers stay vector-based.
+const flightSheets=new WeakMap();
+function menuSprites(m,image){
+  if(flightSheets.has(image))return flightSheets.get(image);
+  const z=2.25,pad=3,limit=2048;
+  const items=m.tiles.map(t=>{
+    let l=Infinity,top=l,r=-l,b=-l;
+    for(const ring of t[5][0])for(const [x,y] of ring){
+      l=Math.min(l,x);top=Math.min(top,y);r=Math.max(r,x);b=Math.max(b,y)
+    }
+    return {l:l-pad/z,top:top-pad/z,w:Math.ceil((r-l)*z)+2*pad,h:Math.ceil((b-top)*z)+2*pad}
+  });
+  let x=0,y=0,row=0,width=0;
+  for(const item of items.slice().sort((a,b)=>b.h-a.h)){
+    if(x+item.w>limit){y+=row;row=0;x=0}
+    item.x=x;item.y=y;x+=item.w;
+    width=Math.max(width,x);row=Math.max(row,item.h)
+  }
+  // Bound memory for unusually large uploads. Direct clipping is always
+  // available, including for the piece inspector and cut-line overlay.
+  let sheet=null;
+  if(width<=limit&&y+row<=4096){
+    const pic=document.createElement('canvas');
+    pic.width=width;pic.height=y+row;
+    const ctx=pic.getContext('2d'),ink=menuInk(image);
+    for(let i=0;i<items.length;i++){
+      const p=items[i];
+      ctx.save();ctx.setTransform(z,0,0,z,p.x-z*p.l,p.y-z*p.top);
+      stampMenuPiece(ctx,m,ink,m.tiles[i]);ctx.restore()
+    }
+    sheet={pic,items,z}
+  }
+  flightSheets.set(image,sheet);
+  return sheet
+}
+function drawMenuSprites(sheet,scale){
+  const {pic,items,z}=sheet;
+  for(let i=0;i<items.length;i++){
+    const p=items[i],[x,y,r]=poses[i],a=r*Math.PI/2,c=Math.cos(a)*scale,s=Math.sin(a)*scale;
+    cx.setTransform(c,s,-s,c,x*scale,y*scale);
+    cx.drawImage(pic,p.x,p.y,p.w,p.h,p.l,p.top,p.w/z,p.h/z)
+  }
+}

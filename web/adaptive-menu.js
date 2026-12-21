@@ -18,16 +18,19 @@ async function adaptiveMenu(art,buttons,ticket,targets){
   const texture='data:image/svg+xml;base64,'+btoa(data);
   const im=new Image();
   await new Promise((ok,fail)=>{im.onload=ok;im.onerror=()=>fail(Error('SVG 문법을 확인해 주세요.'));im.src=texture});
-  const cover=chooseMenuCover(doc,box,im);
+  const cover=await chooseMenuCover(doc,box,im,ticket);
   if(ticket!==sequence)throw Error('이전 계산 중단');
   // Polygonal outlines go through the direct solver so no simplification
   // can round off a corner. Curves can use the parallel-strip construction.
   let plan;
   if(cover.curved!==false&&cover.rings.flat().length<=1500){
-    plan=await rollMenu(cover,ticket)
+    const candidate=await computeJoint(compiled,cover,{menuRoll:true},async()=>{
+      if(ticket!==sequence)throw Error('이전 계산 중단')
+    });
+    if(!candidate.unavailable)plan=candidate
   }
   if(!plan){
-    const proxy=cover.curved?chooseMenuCover(doc,box,im,true):cover;
+    const proxy=cover.curved?await chooseMenuCover(doc,box,im,ticket,true):cover;
     const b=boundsOf(proxy.rings),x=Math.round(b.x*S)/S,y=Math.round(b.y*S)/S;
     const geometry=groupsOf(mapLoops(proxy.rings,([u,v])=>[u-x,v-y]));
     const direct=await cutMenu({...art,geometry,nominal:false},targets,buttons,'row',ticket);
@@ -44,14 +47,23 @@ async function adaptiveMenu(art,buttons,ticket,targets){
     counts[j]++
   }
   if(counts.includes(0))throw Error('조각을 맞추지 못했어요.');
-  const result={tiles,adaptive:true,rigid:true,outline:true,width:960,height:470,pitch:14,surface:im,texture,rect,windows,buttonsXY,counts};
-  result.fit=menuLayers(result,im).map((l,i)=>menuSimilarity(l,references[i]));
+  const result={tiles,adaptive:true,rigid:true,outline:true,width:960,height:470,pitch:14,surface:im,texture,rect,windows,buttonsXY,counts,solver:plan.rowSavings!=null?"Rattle strips":"direct",rowSavings:plan.rowSavings};
+  const layers=menuLayers(result,im),masks=[];
+  const read=(l,i)=>menuMasks(l,references[i]);
+  for(const [i,l] of layers.entries()){
+    await new Promise(ok=>setTimeout(ok,0));
+    if(ticket!==sequence)throw Error('이전 계산 중단');
+    masks.push(read(l,i))
+  }
+  const buffers=masks.flatMap(({a,b})=>[a.buffer,b.buffer]);
+  result.fit=await computeJoint(compiled,masks,{menuScores:true},async()=>{},buffers,()=>layers.map(read));
+  if(ticket!==sequence)throw Error('이전 계산 중단');
   fullPlans.set(art,result);
   return {...result,buttons}
 }
 // Compare the rendered artwork against independent icon paths. Transparent
 // holes count as missing ink even if their enclosing polygons tile perfectly.
-function menuSimilarity({canvas,left,top,span},reference){
+function menuMasks({canvas,left,top,span},reference){
   const size=canvas.width,k=size/span,mask=document.createElement('canvas');
   mask.width=mask.height=size;
   const ctx=mask.getContext('2d',{willReadFrequently:true});
@@ -64,9 +76,5 @@ function menuSimilarity({canvas,left,top,span},reference){
   }
   ctx.fill();
   const a=ctx.getImageData(0,0,size,size).data,b=canvas.getContext('2d').getImageData(0,0,size,size).data;
-  let intersection=0,union=0;
-  for(let i=3;i<a.length;i+=4){
-    intersection+=Math.min(a[i],b[i]);union+=Math.max(a[i],b[i])
-  }
-  return union?100*intersection/union:0
+  return {a,b}
 }

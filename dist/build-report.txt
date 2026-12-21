@@ -1,5 +1,5 @@
-wasm bytes: 150906
-functions: 719
+wasm bytes: 158986
+functions: 735
 passes: 2
 witnesses: 0
 dispatch rows: 0

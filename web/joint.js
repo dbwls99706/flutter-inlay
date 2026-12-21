@@ -245,6 +245,9 @@ function compactJoint(parts,inputs,goal){
   return {parts,metrics}
 }
 async function optimizeJoint(mod,inputs,goal,progress){
+  if(goal.menuCover)return checkMenuCover(inputs);
+  if(goal.menuScores)return menuScores(inputs);
+  if(goal.menuRoll)return rollMenu(mod,inputs,progress);
   if(goal.auto)return solveAdaptive(mod,inputs,progress);
   if(goal.exactCut)return solveSolid(mod,inputs,goal.n,progress);
   if(typeof goal==="object")return vSearch(mod,inputs,goal,progress);
@@ -274,7 +277,7 @@ function warmSolid(){
     worker.onerror=()=>{if(workerIdle===worker){worker.terminate();workerIdle=null}}
   }catch{}
 }
-async function computeJoint(mod,inputs,goal,progress){
+async function computeJoint(mod,inputs,goal,progress,transfer=[],restore){
   if(typeof Worker==='function'){
     let w,cancel;
     try{
@@ -286,7 +289,7 @@ async function computeJoint(mod,inputs,goal,progress){
           if(data.result||data.error)resolve(data);
           else progress(data.n,data.f).catch(reject)
         };
-        w.postMessage([mod,inputs,goal])
+        w.postMessage([mod,inputs,goal],transfer)
       });
       w.onmessage=w.onerror=null;
       if(!workerIdle){workerIdle=w;w=null}
@@ -299,6 +302,8 @@ async function computeJoint(mod,inputs,goal,progress){
       if(cancelSearch===cancel)cancelSearch=null
     }
   }
+  // A worker can fail after taking ownership of the readback buffers.
+  if(restore&&transfer.some(b=>!b.byteLength))inputs=restore();
   return optimizeJoint(mod,inputs,goal,progress)
 }
 function swatchFast(g,art,b){

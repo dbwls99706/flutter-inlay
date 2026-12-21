@@ -121,8 +121,8 @@ function simplifyBoundary(pts,tol=.87){
   return pts.filter((_,i)=>keep[i])
 }
 function traceGeometry(art){
-  const a=art.texture,w=a.width,h=a.height,data=a.getContext('2d').getImageData(0,0,w,h).data;
-  let peak=0;for(let j=3;j<data.length;j+=4)if(data[j]>peak)peak=data[j];
+  const a=art.texture,w=a.width,h=a.height,data=art.pixels||a.getContext('2d').getImageData(0,0,w,h).data;
+  let peak=0;if(!art.tolerance)for(let j=3;j<data.length;j+=4)if(data[j]>peak)peak=data[j];
   const cutoff=art.tolerance?1:Math.max(1,peak*.46);
   const live=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&data[4*(y*w+x)+3]>=cutoff;
   let sides=new Map(),stride=w+1;
