@@ -1,0 +1,10 @@
+wasm bytes: 150906
+functions: 719
+passes: 2
+witnesses: 0
+dispatch rows: 0
+imports:
+  sys.write (3 arguments)
+  sys.report (2 arguments)
+  sys.read (3 arguments)
+statements compiled to traps: 0

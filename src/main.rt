@@ -1,0 +1,408 @@
+// Flutter. The browser supplies RGBA masks only. This crate chooses the
+// tessellation, cuts common rigid tiles, and assigns every tile in each state.
+#![dialect(Rust)]
+use std::io;
+
+const SIDE: usize = 224;
+const BYTES: usize = SIDE * SIDE * 4;
+
+#[derive(Clone, Copy)]
+struct Cell {
+    bits: u8,
+    rgb: [u8;3],
+}
+#[derive(Clone, Copy)]
+struct Candidate {
+    index: usize,
+    corner: u8,
+    weight: usize,
+}
+struct Grid {
+    n: usize,
+    cells: Vec<Cell>,
+}
+#[derive(Clone, Copy)]
+struct Tile {
+    slot: usize,
+    x: usize,
+    y: usize,
+    corner: u8,
+    rgb: [u8;3],
+}
+
+// Pick the diagonal with the strongest difference of opposing corners.
+// Each half contributes exactly one area unit. Alpha, not RGB, is occupancy.
+fn raster(img: &[u8], n: usize, count: usize) -> Option<Grid> {
+    let mut cells = Vec::new();
+    let mut candidates = Vec::new();
+    for y in 0..n {
+        for x in 0..n {
+            let mut alpha = [0usize;4];
+            let mut rgb = [0usize;3];
+            let mut a = 0usize;
+            for v in 0..6 {
+                let yy = (y*12 + v*2 + 1)*SIDE/(12*n);
+                for u in 0..6 {
+                    let xx = (x*12 + u*2 + 1)*SIDE/(12*n);
+                    let at = (yy*SIDE + xx)*4;
+                    let opacity = (img[at+3] as usize).min(120);
+                    let corner = if v < 3 { if u < 3 {0} else {1} } else if u < 3 {3} else {2};
+                    alpha[corner] += opacity;
+                    a += opacity;
+                    for k in 0..3 { rgb[k] += opacity * (img[at+k] as usize); }
+                }
+            }
+            let den = a.max(1);
+            cells.push(Cell {bits:0, rgb:[(rgb[0]/den) as u8,(rgb[1]/den) as u8,(rgb[2]/den) as u8]});
+            if a == 0 { continue; }
+            let d0 = alpha[0].max(alpha[2])-alpha[0].min(alpha[2]);
+            let d1 = alpha[1].max(alpha[3])-alpha[1].min(alpha[3]);
+            let diag = if d0 == d1 { (x+y)%2 } else if d0 > d1 { 0 } else { 1 };
+            for s in 0..2 {
+                let j = diag + 2*s;
+                // Axis-aligned edges should remain whole, even on ties.
+                let delta = d0.max(d1) - d0.min(d1);
+                let weight = if delta < 140 { a } else { a + alpha[j] - alpha[(j+2)%4] };
+                if weight>0 {
+                    candidates.push(Candidate {index:y*n+x, corner:j as u8, weight});
+                }
+            }
+        }
+    }
+    if candidates.len() < count { return None; }
+    candidates.sort_by_key(|p| (20000-p.weight)*65536 + p.index);
+    for i in 0..count {
+        let c = candidates[i];
+        cells[c.index].bits |= 1u8 << c.corner;
+    }
+    Some(Grid {n,cells})
+}
+
+fn cut(img: &[u8], count: usize) -> Option<Grid> {
+    let mut mass=0usize;
+    let mut live=0usize;
+    let mut peak=0usize;
+    for i in 0..SIDE*SIDE {
+        let a=(img[i*4+3] as usize).min(120);
+        if a>0 { live+=1; }
+        mass+=a;
+        peak=peak.max(a);
+    }
+    if live*2<count || peak==0 { return None; }
+    let mut n=3usize;
+    while n<SIDE && 2*mass*n*n < count*SIDE*SIDE*peak { n+=1; }
+    if n>3 && 2*mass*(2*n-1)*(2*n-1) >= 4*count*SIDE*SIDE*peak {
+        if let Some(grid)=raster(img,n-1,count) { return Some(grid); }
+    }
+    loop {
+        if let Some(grid)=raster(img,n,count) { return Some(grid); }
+        if n==SIDE {return None;}
+        n=(n+1).min(SIDE);
+    }
+}
+
+fn blocks(grids: &mut [Grid], size: usize, limit: usize, take: bool) -> Vec<Tile> {
+    let mut out=Vec::new();
+    for slot in 0..grids.len() {
+        let g=&mut grids[slot];
+        let mut y=0;
+        while y+size<=g.n {
+            let mut x=0;
+            while x+size<=g.n {
+                if out.len()>=limit {return out;}
+                let mut full=true;
+                let mut rgb=[0usize;3];
+                for v in y..y+size {
+                    for u in x..x+size {
+                        let c=g.cells[v*g.n+u];
+                        if c.bits!=5 && c.bits!=10 {full=false;break;}
+                        for k in 0..3 {rgb[k]+=c.rgb[k] as usize;}
+                    }
+                    if !full {break;}
+                }
+                if full {
+                    let den=size*size;
+                    out.push(Tile {slot,x,y,corner:0,rgb:[(rgb[0]/den) as u8,(rgb[1]/den) as u8,(rgb[2]/den) as u8]});
+                    if take {
+                        for v in y..y+size {
+                            for u in x..x+size {g.cells[v*g.n+u].bits=0;}
+                        }
+                    }
+                }
+                x+=size;
+            }
+            y+=size;
+        }
+    }
+    out
+}
+
+fn halves(grids: &[Grid]) -> Vec<Tile> {
+    let mut out=Vec::new();
+    for slot in 0..grids.len() {
+        let g=&grids[slot];
+        for i in 0..g.cells.len() {
+            let c=g.cells[i];
+            if c.bits==0 {continue;}
+            for a in 0..4 {
+                if c.bits & (1u8 << a) != 0 {
+                    out.push(Tile {slot,x:i%g.n,y:i/g.n,corner:a,rgb:c.rgb});
+                }
+            }
+        }
+    }
+    out
+}
+
+// Preserve locality by first sorting slots / x, then y within narrow bands.
+fn arrange(pieces: &mut [Tile]) {
+    pieces.sort_by_key(|p| (p.slot*256+p.x)*256+p.y);
+    let mut i=0usize;
+    while i<pieces.len() {
+        let mut j=i+1;
+        while j<pieces.len() && pieces[j].slot==pieces[i].slot && j<i+18 {j+=1;}
+        pieces[i..j].sort_by_key(|p| p.y*256+p.x);
+        i=j;
+    }
+}
+
+fn assemble(input: &[u8]) -> Option<Vec<u8>> {
+    if input.len()<4 {return None;}
+    let slots=input[0] as usize;
+    let layers=input[1] as usize;
+    let mut budget=(input[2] as usize)*64;
+    let max_tile=input[3] as usize;
+    if slots==0 || slots>5 || layers<1 || layers>2 || budget<128 || budget>12288 {return None;}
+    let images=1+slots*layers;
+    if input.len()!=4+images*BYTES {return None;}
+    for i in 0..images {
+        let mut live=0usize;
+        for p in 0..SIDE*SIDE {if input[4+i*BYTES+p*4+3]!=0 {live+=1;}}
+        let cap=if i==0 {2*live} else {2*live*slots};
+        budget=budget.min(cap);
+    }
+    if budget<slots*2 {return None;}
+    let mut states=Vec::new();
+    let mut at=4;
+    for state in 0..layers+1 {
+        let count=if state==0 {1} else {slots};
+        let mut grids=Vec::new();
+        for slot in 0..count {
+            let goal=(slot+1)*budget/count - slot*budget/count;
+            grids.push(cut(&input[at..at+BYTES],goal)?);
+            at+=BYTES;
+        }
+        states.push(grids);
+    }
+    let mut output=Vec::new();
+    // Greedy common dyadic blocks. The same area is removed from every
+    // silhouette in each round; every residual half-cell is congruent.
+    for size in [8usize,4,2,1,0] {
+        if size>max_tile {continue;}
+        let mut limit=budget;
+        if size>0 {
+            for state in &mut states {
+                limit=blocks(state,size,limit,false).len();
+            }
+        }
+        let mut batches=Vec::new();
+        for state in &mut states {
+            let mut batch=if size==0 {halves(state)} else {blocks(state,size,limit,true)};
+            arrange(&mut batch);
+            batches.push(batch);
+        }
+        for batch in &batches {if batch.len()!=batches[0].len(){return None;}}
+        for i in 0..batches[0].len() {
+            output.push(size as u8);
+            for c in batches[0][i].rgb {output.push(c);}
+            for batch in &batches {
+                let p=batch[i];
+                output.push(p.slot as u8);
+                output.push(p.x as u8);
+                output.push(p.y as u8);
+                output.push(p.corner);
+            }
+        }
+    }
+    Some(output)
+}
+
+// Polygon matching protocol. A contour is described by its position and
+// 24 equidistant samples about its centroid, in signed fixed point.
+const M:usize=24;
+fn signed(buf:&[u8],p:usize)->i64 {
+    (buf[p] as i64) + (buf[p+1] as i64)*256-32768
+}
+fn root(v:i64)->i64 {
+    if v<=1{return v;}
+    let mut a=v;
+    let mut b=(a+1)/2;
+    while b<a {a=b;b=(a+v/a)/2;}
+    a
+}
+fn square(a:i64)->i64 {a*a}
+fn pair(a:&[u8],b:&[u8])->(i64,u8){
+    let mut norm=0i64;
+    let mut best=0i64;
+    let mut spin=0u8;
+    for s in 0..M {
+        let mut dot=0i64;
+        let mut cross=0i64;
+        for i in 0..M {
+            let k=4+4*i;
+            let j=4+4*((s+i)%M);
+            let x=signed(a,k);
+            let y=signed(a,k+2);
+            let u=signed(b,j);
+            let v=signed(b,j+2);
+            if s==0 {norm+=x*x+y*y+u*u+v*v;}
+            dot+=x*u+y*v;
+            cross+=x*v-y*u;
+        }
+        let score=dot*dot+cross*cross;
+        if score>best {best=score;spin=s as u8;}
+    }
+    let travel=square(signed(a,0)-signed(b,0))+square(signed(a,2)-signed(b,2));
+    ((norm-2*root(best))*24+travel,spin)
+}
+// Minimum-cost perfect assignment, one output per input contour.
+fn matching(packet:&[u8])->Option<Vec<u8>>{
+    let n=packet[1] as usize;
+    let len=4+4*M;
+    if n==0 || n>48 || packet.len()!=4+2*n*len {return None;}
+    let mut costs=Vec::new();
+    for i in 0..n {
+        let a=4+i*len;
+        for j in 0..n {
+            let b=4+(n+j)*len;
+            costs.push(pair(&packet[a..a+len],&packet[b..b+len]));
+        }
+    }
+    let mut u=[0i64;49];
+    let mut v=[0i64;49];
+    let mut p=[0usize;49];
+    let mut prev=[0usize;49];
+    for row in 1..n+1 {
+        p[0]=row;
+        let mut j=0usize;
+        let mut used=[false;49];
+        let mut min=[10000000000000i64;49];
+        loop {
+            used[j]=true;
+            let i=p[j];
+            let mut step=10000000000000i64;
+            let mut choice=0usize;
+            for k in 1..n+1 {
+                if used[k] {continue;}
+                let d=costs[(i-1)*n+k-1].0-u[i]-v[k];
+                if d<min[k] {min[k]=d;prev[k]=j;}
+                if min[k]<step {step=min[k];choice=k;}
+            }
+            for k in 0..n+1 {
+                if used[k]{u[p[k]]+=step;v[k]-=step;}else{min[k]-=step;}
+            }
+            j=choice;
+            if p[j]==0 {break;}
+        }
+        loop{
+            let b=prev[j];
+            p[j]=p[b];j=b;
+            if j==0 {break;}
+        }
+    }
+    let mut result=Vec::new();
+    for j in 1..n+1 {
+        let i=p[j]-1;
+        result.push(i as u8);
+        result.push(costs[i*n+j-1].1);
+    }
+    Some(result)
+}
+// Allocate the requested cut count across existing SVG regions. Every
+// region keeps at least one piece. Successive cuts go to the largest part.
+fn allot(packet:&[u8])->Option<Vec<u8>> {
+    let n=packet[1] as usize;
+    let goal=packet[2] as usize;
+    if n==0 || goal<n || goal>48 || packet.len()!=4+2*n{return None;}
+    let mut areas=Vec::new();
+    let mut counts=Vec::new();
+    for i in 0..n {
+        areas.push(packet[4+2*i] as usize+256*(packet[5+2*i] as usize));
+        counts.push(1u8);
+    }
+    for _i in n..goal {
+        let mut at=0usize;
+        for i in 1..n {
+            if areas[i]*(counts[at] as usize)>areas[at]*(counts[i] as usize){at=i;}
+        }
+        counts[at]+=1;
+    }
+    Some(counts)
+}
+
+// Command 252. Search integer translations for each rotated silhouette.
+// Only the search uses scan lines. The caller intersects the original paths.
+fn bits(mut x:u32)->u32 {
+    x=x-((x>>1)&0x55555555);
+    x=(x&0x33333333)+((x>>2)&0x33333333);
+    x=(x+(x>>4))&0x0f0f0f0f;
+    x=x+(x>>8);
+    (x+(x>>16))&63
+}
+fn correlate(input:&[u8])->Option<Vec<u8>> {
+    let n=input[1] as usize;
+    if n==0 || input.len()!=4+96*(n+1) {return None;}
+    let mut out=Vec::new();
+    let mut rows=[0u32;48];
+    for k in 0..=n {
+        for i in 0..24 {
+            let p=4+k*96+i*4;
+            let j=if k==0 {i} else {24+i};
+            rows[j]=(input[p] as u32) | ((input[p+1] as u32)<<8) | ((input[p+2] as u32)<<16);
+        }
+        if k==0 {continue;}
+        let mut best=0;
+        let mut bx=23;
+        let mut by=23;
+        let mut dist=0;
+        for x in 0..47 {
+            let mut shifted=[0u32;24];
+            for i in 0..24 {
+                shifted[i]=if x<23 {rows[i+24]>>(23-x)} else {rows[i+24]<<(x-23)};
+            }
+            for y in 0..47 {
+                let start=if y>23 {y-23} else {0};
+                let end=if y<23 {y+1} else {24};
+                let mut score=0;
+                for i in start..end {score+=bits(rows[i]&shifted[i+23-y]);}
+                let d=(x-23)*(x-23)+(y as i32-23)*(y as i32-23);
+                if score>best || (score==best && d<dist) {
+                    best=score; bx=x; by=y; dist=d;
+                }
+            }
+        }
+        out.push(bx as u8);out.push(by as u8);out.push(best as u8);out.push((best>>8) as u8);
+    }
+    Some(out)
+}
+
+fn main() -> u8 {
+    let mut buf=[0u8;8192];
+    let mut input=Vec::new();
+    loop {
+        let Ok(n)=io::read(0,&mut buf) else {return 2;};
+        if n==0 {break;}
+        if input.len()+n>4+11*BYTES {return 3;}
+        input.extend_from_slice(&buf[..n]);
+    }
+    if input.len()<4 {return 4;}
+    let value=if input[0]==252 {correlate(&input)} else if input[0]==251 {matching(&input)} else if input[0]==250 {allot(&input)} else {assemble(&input)};
+    let Some(out)=value else {return 4;};
+    let mut i=0;
+    while i<out.len() {
+        let Ok(n)=io::write(1,&out[i..]) else {return 5;};
+        if n==0 {return 6;}
+        i+=n;
+    }
+    0
+}

@@ -1,0 +1,26 @@
+<div class="frame">
+  <div class="scene" id="stage">
+    <canvas id="picture" width="1920" height="920" aria-label="SVG 조각 애니메이션"></canvas>
+    <button type="button" id="start" aria-label="로고를 펼쳐 버튼으로 만들기"></button>
+    <div id="targetBtns" hidden></div>
+    <div class="stamp"><b id="phase">로고</b><span id="count"></span></div>
+  </div>
+  <div class="readout">
+    <div id="feed" role="status">조각 계산 중…</div>
+    <div id="dots" class="flowOnly"></div>
+    <div id="playbar" hidden><input type="range" id="seek" aria-label="재생 위치" min="0" max="1000" value="0"><span id="clock"></span></div>
+  </div>
+  <div class="transport">
+    <div id="steer" class="flowOnly">
+      <button type="button" id="prevForm" aria-label="이전 모양">‹</button>
+      <button type="button" id="cycle" class="accent">자동 재생</button>
+      <button type="button" id="nextForm" aria-label="다음 모양">›</button>
+      <input type="range" id="timeline" min="0" max="1000" step="1" value="0" aria-label="변신 진행 위치">
+    </div>
+    <button type="button" id="spread" hidden>펼쳐 보기</button>
+    <button type="button" id="fold" class="accent">UI로 펼치기</button>
+    <button type="button" id="repeat">↻ 다시 보기</button>
+    <label class="toggle"><input id="mark" type="checkbox">조각 추적</label>
+  </div>
+</div>
+<div id="notice" role="alert"></div>

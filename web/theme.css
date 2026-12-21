@@ -1,0 +1,46 @@
+:root{color-scheme:dark;--paper:#f4f2ec;--low:#aaaead;--line:#373938;--pop:#ff8652;--panel:#1c1e1e;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;color:var(--paper);background:#101212;letter-spacing:-.02em}*{box-sizing:border-box}
+body{margin:0}button,input,select{font:inherit;color:inherit;letter-spacing:inherit;accent-color:var(--pop);min-width:0}
+button,select,.filebtn{border:1px solid var(--line);border-radius:10px;padding:9px 14px;background:#272a29;cursor:pointer;font-weight:600;font-size:14px}
+button:disabled{cursor:wait;opacity:.45}button:hover:not(:disabled),.filebtn:hover,select:hover{border-color:#898d88;background:#303333}
+button.accent{color:#24150e;background:var(--pop);border-color:transparent;font-weight:750}
+button.accent:hover:not(:disabled){background:#ffa779;border-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,.filebtn:focus-within{outline:2px solid #ffba84;outline-offset:3px}
+[hidden]{display:none!important}.standalone{display:grid;min-height:100svh;align-items:center;padding:12px}
+#live{width:100%;max-width:1100px;margin:0 auto;min-width:0}
+.frame{border:1px solid var(--line);border-radius:21px;overflow:hidden;background:var(--panel)}
+.scene{position:relative;background:#161818;color:#c9ceca}
+.scene.light{color:#33312e}
+#picture{display:block;width:100%;height:auto}
+#start,#targetBtns,#targetBtns button{position:absolute;padding:0;background:transparent;border:0;box-shadow:none}
+#start,#targetBtns{inset:0;width:100%;height:100%}
+#targetBtns button:hover:not(:disabled){background:rgba(150,154,150,.08)}
+#start:focus-visible,#targetBtns button:focus-visible{outline-offset:-4px}
+.stamp{position:absolute;top:16px;left:20px;right:20px;display:flex;justify-content:space-between;pointer-events:none;font-size:12px;font-variant-numeric:tabular-nums}
+.stamp b:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pop);margin:0 7px 2px 0}
+.readout{background:#161818;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 24px;padding:12px 20px 17px;color:#c3c8c5;text-align:center;font-size:14px;min-height:53px}
+#feed{overflow-wrap:anywhere;white-space:pre-wrap}
+#playbar{display:flex;align-items:center;gap:10px;max-width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+#seek{width:min(180px,35vw);cursor:pointer}
+.transport{display:flex;align-items:center;gap:10px;padding:18px 22px;border-top:1px solid var(--line);flex-wrap:wrap}
+.toggle{display:flex;align-items:center;gap:7px;font-size:13px;color:#c4c8c5;cursor:pointer}
+.toggle input{width:16px;height:16px;margin:0}
+.transport .toggle{margin-left:auto}
+#notice:not(:empty){color:#ffc593;padding:12px 0;font-size:14px}
+@media(max-width:620px){.stamp{top:7px;left:10px;right:10px;font-size:10px}.transport{padding:12px;gap:7px}.transport button{padding:8px 10px;font-size:13px}.transport .toggle{font-size:12px}.readout{font-size:13px;padding:12px;min-height:42px}}
+.compact .stamp,.compact #repeat,.compact .transport .toggle,.compact .frame:not(:has(.open)) .transport,.compact .frame:not(:has(.open)) .readout{display:none}
+.compact .transport{padding:5px 16px 13px;border:0;justify-content:center;background:#161818}
+.compact #fold{font-size:12px;padding:5px 12px;background:transparent;border-color:var(--line);color:#c5c8c6}
+#live:not(.flow) .flowOnly,#live.flow #repeat,#live.flow #fold{display:none}
+.flow #steer,.flow #dots{display:flex;align-items:center;gap:7px}.flow #steer{flex:1;min-width:min(250px,100%)}
+#prevForm,#nextForm{padding:0;width:36px;height:38px;font-size:22px;line-height:1}
+#cycle{font-size:13px;white-space:nowrap;padding:8px 11px}#timeline{flex:1;margin-left:7px;cursor:ew-resize}
+#dots{flex-wrap:wrap;justify-content:center}
+#dots button{padding:0;width:9px;height:9px;border-radius:12px;background:#747875;border:none;transition:width .2s}
+#dots button[aria-current=true]{width:22px;background:#ff9159}
+.compact #live.flow .transport,.compact #live.flow .readout{display:none}
+.compact #live.flow .frame{border:0;border-radius:0}
+body.compact:has(#live.flow){padding:0;background:transparent}
+@media(max-width:540px){.flow .transport{flex-wrap:wrap}.flow .transport .toggle{margin:0 auto}.flow #steer{min-width:100%}}
+.compact #spread{display:none}
+#spread[aria-pressed=true]{border-color:#fe9c53;color:#ffbd7d}
+@media(max-width:480px){.flow .transport #spread{margin-right:auto}.flow .transport .toggle{margin:0}}

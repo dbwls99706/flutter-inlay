@@ -1,0 +1,17 @@
+# Local dependencies and caches
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.npm/
+*.log
+
+# Local editor output. GitHub Pages uses docs/index.html.
+/Flutter_Inlay.html
+
+# Developer settings and local credentials
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
