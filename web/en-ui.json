@@ -1,4 +1,8 @@
 {
+  "원본 SVG를 11개 영역으로 나눠요. 각 영역은 모양을 유지한 채 이동하고 회전해요.":"The menu uses 11 regions of your SVG. Each keeps its shape as it moves and rotates.",
+  "구름":"Cloud","원본에 맞춘 메뉴":"Adapt icons to logo","고정 아이콘 · 정밀":"Fixed icons · precise",
+  "원본 SVG · 이동과 회전":"Original SVG · rigid motion",
+  "원본의 곡선을 그대로 잘라 메뉴를 만들어요. 아이콘의 윤곽은 로고에 따라 달라져요.":"The pieces keep the original SVG curves. Each logo gives the icons a different outline.",
   "세 메뉴는 미리보기 안에서 열려요. 주소를 바꾸면 이 탭에서 해당 링크로 이동해요.":"These menus open in the preview. Edit a URL to follow that link in this tab.",
   "메뉴로 돌아가기":"Back to menu", "내 SVG로 바꾸기":"Use my SVG", "자유 변신 편집기":"Open shape editor", "로고 메뉴":"Logo menu",
   "코드 복사":"Copy code", "HTML 위젯 저장":"Save HTML widget", "SVG 저장":"Save SVG", "정지":"Stop", "복사했어요.":"Copied.", "선택한 코드를 복사하세요.":"Copy the selected code.",

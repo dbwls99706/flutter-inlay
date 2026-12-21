@@ -60,7 +60,8 @@ const menuPanels=(()=>{
     $('menuSnippet').textContent='<iframe src="./menu.html"\n  title="'+tr('로고 메뉴')+'"\n  style="width:100%;border:0;\n         height:calc(49vw + 158px)">\n</iframe>';
     $('menuCopyState').textContent='';
     $('menuSamples').replaceChildren();
-    for(const [i,[name,raw]] of examples.slice(0,5).entries()){
+    for(const i of [0,examples.length-1,1,3,4]){
+      const [name,raw]=examples[i];
       const b=el('button',{type:'button'});
       b.setAttribute('aria-label',tr(name));b.setAttribute('aria-pressed',String(logo===raw));
       b.append(el('img',{alt:'',width:44,height:44,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw)}));

@@ -567,13 +567,13 @@ html:lang(en) .holdSet{display:grid}
   <section id="widgets" hidden>
     <h2>버튼 편집</h2>
     <div id="types" class="choice"><button data-type="music">음악 플레이어</button><button data-type="nav">메뉴</button><button data-type="social">소셜 버튼</button><button data-type="custom">직접 만들기</button></div>
-    <p id="help" class="hint"></p><div id="edit"></div>
+    <p id="adaptiveNote" class="hint" hidden>원본 SVG를 11개 영역으로 나눠요. 각 영역은 모양을 유지한 채 이동하고 회전해요.</p><p id="help" class="hint"></p><div id="edit"></div>
     <div id="custombar" hidden><button id="plus">＋ 버튼 추가</button><select id="axis" aria-label="배치"><option value="row">한 줄</option><option value="grid">최대 3열</option><option value="free">자유 배치</option></select></div>
     <label class="toggle" id="placeLabel" hidden><input type="checkbox" id="placing">미리보기에서 버튼 끌어 옮기기</label>
   </section>
 
 <section id="options"><h2><em>03</em>조각과 움직임</h2>
-    <div class="opts adjust"><label>조립 방식<select id="method"><option value="cut" selected>이동과 회전</option><option value="blend">자동 비교</option><option value="voronoi">Voronoi · 밀착</option><option value="joint">원본 고정 · 이전</option><option value="menuCut" hidden>이동과 회전 · 자동 정밀</option><option value="fit">윤곽 맞춤</option><option value="rigid">고정 조각 · 이전</option><option value="grid">모자이크</option></select></label>
+    <div class="opts adjust"><label>조립 방식<select id="method"><option value="cut" selected>이동과 회전</option><option value="blend">자동 비교</option><option value="voronoi">Voronoi · 밀착</option><option value="joint">원본 고정 · 이전</option><option value="menuCut" hidden>원본에 맞춘 메뉴</option><option value="strictMenu" hidden>고정 아이콘 · 정밀</option><option value="fit">윤곽 맞춤</option><option value="rigid">고정 조각 · 이전</option><option value="grid">모자이크</option></select></label>
     <label id="vopts">조각 상한<select id="limit"><option value="0">자동</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="8">8개</option><option value="10">10개</option><option value="12">12개</option><option value="16">16개</option><option value="20">20개</option></select></label>
     <label id="jointopts">일치율 목표<select id="goal"><option value=".90">90% · 간결</option><option value=".96" selected>96% · 균형</option><option value=".99">99% · 정밀</option></select></label>
     <label id="newopts"><span id="budgetName">조각 수</span><select id="budget"><option value="auto" selected>자동 · 정밀</option><option value="6">6개</option><option value="9">9개</option><option value="12">12개</option><option value="16">16개</option><option value="24">24개</option><option value="32">32개</option><option value="48">48개</option></select></label></div>
@@ -5070,6 +5070,23 @@ function outlinePath(t,p){
 }
 function drawContour(i,t,p,pick){
   const lines=outlinePath(t,p),focus=pick===i;
+  if(model.adaptive){
+    if(!textureImage)return;
+    const [x,y,w,h]=model.rect;
+    const [u,v]=t[4][0];
+    cx.save();cx.beginPath();
+    for(const r of lines){
+      cx.moveTo(...r[0]);
+      for(let j=1;j<r.length;j++)cx.lineTo(...r[j]);
+      cx.closePath()
+    }
+    cx.clip();
+    cx.drawImage(textureImage,x-u,y-v,w,h);
+    if(focus||model.gap){
+      cx.lineWidth=focus?3:1.5;cx.strokeStyle=focus?'#baff34':model.bg;cx.stroke()
+    }
+    cx.restore();return
+  }
   const sourceTint=model.style==='source'||model.style==='auto'&&model.colors[i].startsWith('rgb');
   const ink=textureImage&&sourceTint&&!focus;
   const opacity=model.rigid?1:Math.max(0,1-2.7*((p[3]||0)+(p[4]||0)));
@@ -5203,7 +5220,11 @@ function paint(){
   const {tiles,width,height,pitch,gap}=model;
   const scale=canvas.width/width;cx.setTransform(1,0,0,1,0,0);cx.fillStyle=model.bg;cx.fillRect(0,0,canvas.width,canvas.height);
   const pick=showPiece?Math.floor(tiles.length*.17):-1;
-  if(model.solid&&['fixed','scene','mono','amber','source'].includes(model.style))drawRigid(scale,pick);
+  // When all windows coincide in their original frame their union is the
+  // source itself. Rasterize that union once to avoid alpha seams.
+  if(model.adaptive&&!state&&!isMoving&&pick<0&&!gap&&textureImage){
+    cx.setTransform(scale,0,0,scale,0,0);cx.drawImage(textureImage,...model.rect)
+  }else if(model.solid&&['fixed','scene','mono','amber','source'].includes(model.style))drawRigid(scale,pick);
   else for(let i=0;i<tiles.length;i++){
     const t=tiles[i],p=poses[i],size=(t[0]||1)*pitch;
     const [x,y,r]=p,a=r*Math.PI*.5,c=Math.cos(a)*scale,s=Math.sin(a)*scale;
@@ -5328,6 +5349,9 @@ function switchState(goal,instant=false){
   }
   frame(started)
 }
+function menuCount(){
+  return model.adaptive?(document.documentElement.lang==='ko'?model.tiles.length+'개 영역':model.tiles.length+' regions'):pieceCount(model.tiles.length)
+}
 function mount(next){
   if(typeof menuPanels!=='undefined')menuPanels.close(false);
   $('live').classList.remove('loading');
@@ -5335,7 +5359,7 @@ function mount(next){
   const px=canvas.clientWidth;
   const ratio=model.solid&&px?Math.max(1,Math.min(2,px*(window.devicePixelRatio||1)/model.width)):2;
   canvas.width=Math.round(ratio*model.width);canvas.height=Math.round(ratio*model.height);canvas.style.aspectRatio=model.width+'/'+model.height;
-  $('count').textContent=pieceCount(model.tiles.length);
+  $('count').textContent=menuCount();
   stage.classList.toggle('menuDemo',!!model.menu);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
     let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);if(!model.menu)b.title=model.buttons[j].label;
@@ -17274,6 +17298,12 @@ const gallery=[
 const blackFish=gallery[0].raw.replace(/fill="#[a-f0-9]{6}"/gi,'fill="#000000"');
 kit.set(blackFish,kit.get(gallery[0].raw));
 examples.push(['검정 물고기',blackFish]);
+// Same file as examples/Cloud.svg, also available in the offline editor.
+const cloudLogo=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 93">
+  <path fill="#75baff" fill-rule="evenodd" d="M22 78C-5 78-6 40 17 36C21 2 69 -6 80 33C109 32 111 78 85 78ZM47 69H58V48H71L52 29L33 48H47Z"/>
+</svg>
+`;
+examples.push(['구름',cloudLogo]);
 
 // Plan each state against the same source IDs. Only silhouette geometry and
 // aggregate ink are cached. All budget allocation and matching go through Wasm.
@@ -17515,6 +17545,10 @@ Object.assign(playerWords.en,{
   "조각 추적": "Track pieces"
 }
 ,{
+  "원본 SVG를 11개 영역으로 나눠요. 각 영역은 모양을 유지한 채 이동하고 회전해요.":"The menu uses 11 regions of your SVG. Each keeps its shape as it moves and rotates.",
+  "구름":"Cloud","원본에 맞춘 메뉴":"Adapt icons to logo","고정 아이콘 · 정밀":"Fixed icons · precise",
+  "원본 SVG · 이동과 회전":"Original SVG · rigid motion",
+  "원본의 곡선을 그대로 잘라 메뉴를 만들어요. 아이콘의 윤곽은 로고에 따라 달라져요.":"The pieces keep the original SVG curves. Each logo gives the icons a different outline.",
   "세 메뉴는 미리보기 안에서 열려요. 주소를 바꾸면 이 탭에서 해당 링크로 이동해요.":"These menus open in the preview. Edit a URL to follow that link in this tab.",
   "메뉴로 돌아가기":"Back to menu", "내 SVG로 바꾸기":"Use my SVG", "자유 변신 편집기":"Open shape editor", "로고 메뉴":"Logo menu",
   "코드 복사":"Copy code", "HTML 위젯 저장":"Save HTML widget", "SVG 저장":"Save SVG", "정지":"Stop", "복사했어요.":"Copied.", "선택한 코드를 복사하세요.":"Copy the selected code.",
@@ -17700,7 +17734,7 @@ function localizeStudio(){
   }
   showFilename();resolveBackground();editor();
   if(!model)return;
-  $('count').textContent=pieceCount(model.tiles.length);
+  $('count').textContent=menuCount();
   if(model.flow){
     const items=[originItem(),...scenes];
     if(ready&&items.length===model.names.length){
@@ -17762,6 +17796,338 @@ async function cutMenu(art,targets,buttons,axis,ticket){
   }
   return {...plan,flow:false,buttons,buttonsXY,original:plan.paths,traced:art.traced,
     surface:art.texture,texture:plan.shots[0].url,rect:plan.shots[0].rect,guides:null}
+}
+
+// A cut is a vector window into the same immutable SVG in both poses.
+// Only the layout search uses alpha samples. The artwork is never traced.
+const curvePlans=new WeakMap();
+function artFrame(doc,box){
+  // Tighten the search frame for ordinary filled paths. The convex hull
+  // property encloses every Bezier, including extrema between sample points.
+  const [x,y,w,h]=box,points=[];
+  const full=[x,y,w,h];
+  const nodes=[...doc.querySelectorAll('*')];
+  // normalizeSvg sets the root's display size. Other CSS can extend ink
+  // outside the control hull, so retain the entire viewport in that case.
+  function unsafeStyle(n){
+    if(!n.hasAttribute('style'))return false;
+    if(n!==doc.documentElement)return true;
+    return n.getAttribute('style').split(';').some(s=>s.trim()&&!/^\s*(width|height)\s*:/i.test(s))
+  }
+  if(nodes.some(n=>!['svg','path','g','title','desc','circle','ellipse','rect'].includes(n.localName)||
+    unsafeStyle(n)||['stroke','transform','filter','class','marker-start','marker-end'].some(a=>n.hasAttribute(a))))return full;
+  function hull(p,n){
+    if(!n){points.push(...p);return}
+    let a=[],b=[];
+    while(p.length){
+      a.push(p[0]);b.push(p.at(-1));p=p.slice(1).map((q,i)=>midpoint(q,p[i]))
+    }
+    hull(a,n-1);hull(b.reverse(),n-1)
+  }
+  for(const node of nodes){
+    const v=k=>Number(node.getAttribute(k)||0);
+    if(['circle','ellipse','rect'].includes(node.localName)&&
+      ['r','rx','ry','x','y','width','height','cx','cy'].some(a=>node.hasAttribute(a)&&!Number.isFinite(v(a))))return full;
+    if(node.localName==='path'){
+      const path=SvgPath(node.getAttribute('d')||'').abs().unshort();
+      let ok=!path.err;
+      path.iterate(([type,a,b,c,d,e,f],i,u,v)=>{
+        if(type==='C')hull([[u,v],[a,b],[c,d],[e,f]],4);
+        else if(type==='Q')hull([[u,v],[a,b],[c,d]],4);
+        else if(type==='M'||type==='L')points.push([a,b]);
+        else if(type==='H')points.push([a,v]);
+        else if(type==='V')points.push([u,a]);
+        else if(type!=='Z')ok=false
+      });
+      if(!ok)return full
+    }else if(node.localName==='circle'||node.localName==='ellipse'){
+      const a=v('cx'),b=v('cy'),rx=v('r')||v('rx'),ry=v('r')||v('ry');
+      points.push([a-rx,b-ry],[a+rx,b+ry])
+    }else if(node.localName==='rect')points.push([v('x'),v('y')],[v('x')+v('width'),v('y')+v('height')])
+  }
+  if(!points.length)return full;
+  const b=boundsOf([points]),l=Math.max(b.l,x),t=Math.max(b.t,y),r=Math.min(b.r,x+w),d=Math.min(b.b,y+h);
+  return Number.isFinite(l+t+r+d)&&r>l&&d>t?[l,t,r-l,d-t]:full
+}
+async function findMenuRects(im,frame,W,H,ticket){
+  const n=160,stride=n+1,plan=document.createElement('canvas');
+  plan.width=plan.height=n;
+  const ctx=plan.getContext('2d');
+  ctx.drawImage(im,frame[0]*n/W,frame[1]*n/H,frame[2]*n/W,frame[3]*n/H);
+  const pixels=ctx.getImageData(0,0,n,n).data,sum=new Float64Array(stride**2);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const i=(y+1)*stride+x+1;
+    sum[i]=sum[i-1]+sum[i-stride]-sum[i-stride-1]+pixels[(y*n+x)*4+3]/255
+  }
+  function mass(x,y,r,b){
+    return sum[b*stride+r]-sum[y*stride+r]-sum[b*stride+x]+sum[y*stride+x]
+  }
+  // The Euler characteristic of a 4-connected pixel union is
+  // pixels - shared edges + filled 2x2 blocks. Summed tables let us reject
+  // cuts that leave several detached islands without tracing the SVG.
+  const tables=Array.from({length:4},()=>new Int32Array(stride**2));
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const k=y*n+x,at=i=>Number(pixels[i*4+3]>32);
+    const a=at(k),b=a*at(k-1),c=a*at(k-n),d=b*c*at(k-n-1);
+    const i=(y+1)*stride+x+1;
+    for(const [j,v] of [a,b,c,d].entries()){
+      const t=tables[j];t[i]=t[i-1]+t[i-stride]-t[i-stride-1]+v
+    }
+  }
+  function count(i,x,y,r,b){
+    const s=tables[i];
+    return s[b*stride+r]-s[y*stride+r]-s[b*stride+x]+s[y*stride+x]
+  }
+  function splitPenalty(x,y,r,b){
+    const chi=count(0,x,y,r,b)-count(1,x+1,y,r,b)-count(2,x,y+1,r,b)+count(3,x+1,y+1,r,b);
+    return 12*Math.max(0,chi-1)
+  }
+  const total=sum.at(-1),u=Math.sqrt(W*H*total/(n*n*10.8)),sq=x=>x*x;
+  if(total<5)throw Error('표시할 도형이 없어요.');
+  let seed=18133;
+  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const weights=[1,1,1,1,3.1,1.12,.69,1.12,.69];
+  // Each tree has eight full cuts. Score the four grid cells, the play
+  // rectangle and the two long/short pairs forming the code brackets.
+  const leaves=[];
+  function score(q,x=0,y=0,r=n,b=n){
+    if(r<=x||b<=y)return 1e6;
+    if(q.a){
+      if(q.axis){
+        const at=y+Math.round((b-y)*q.ratio);
+        return score(q.a,x,y,r,at)+score(q.b,x,at,r,b)
+      }
+      const at=x+Math.round((r-x)*q.ratio);
+      return score(q.a,x,y,at,b)+score(q.b,at,y,r,b)
+    }
+    const id=q.id,px=r-x,py=b-y,ink=mass(x,y,r,b),fill=ink/(px*py);
+    const w=px*W/n/u,h=py*H/n/u,a=Math.max(w,h),d=Math.min(w,h);
+    leaves[id]={x:x*W/n,y:y*H/n,w:w*u,h:h*u,fill};
+    if(ink<total*.012)return 1e4;
+    const err=sq((ink*10.8/total-weights[id])/weights[id]);
+    const loss=splitPenalty(x,y,r,b);
+    if(id===4)return loss+9*err+4*sq(a/d-1.97)+90*sq(1-fill)+230*(1-fill);
+    const f=(i,j,k,l)=>{
+      const x0=x+Math.floor(px*i),x1=x+Math.ceil(px*k),y0=y+Math.floor(py*j),y1=y+Math.ceil(py*l);
+      return mass(x0,y0,x1,y1)/((x1-x0)*(y1-y0))
+    };
+    if(id<4){
+      const near=Math.max(f(0,0,.4,.4),f(.6,.6,1,1),f(0,.6,.4,1),f(.6,0,1,.4));
+      return loss+5*err+3*sq(a-d)+5*sq(1-fill)+2*sq(1-f(.25,.25,.75,.75))+4*sq(1-near)
+    }
+    const joint=w>h?Math.max(f(0,0,.25,1),f(.75,0,1,1)):Math.max(f(0,0,1,.25),f(0,.75,1,1));
+    return loss+4*err+4*sq(a-(id%2?1.82:1.16))+13*sq(d-.66)+28*sq(1-fill)+9*(1-fill)+18*sq(1-joint)
+  }
+  function gen(ids,w,h){
+    if(ids.length===1)return {id:ids[0]};
+    const j=1+Math.floor(rnd()*(ids.length-1)),a=ids.slice(0,j),b=ids.slice(j);
+    const weight=l=>l.reduce((s,k)=>s+weights[k],0);
+    const ratio=weight(a)/weight(ids),axis=rnd()<h*h/(w*w+h*h);
+    return {axis,ratio,a:gen(a,axis?w:w*ratio,axis?h*ratio:h),b:gen(b,axis?w:w*(1-ratio),axis?h*(1-ratio):h)}
+  }
+  const best=[];
+  let frameTime=performance.now();
+  for(let i=0;i<3000;i++){
+    const ids=[0,1,2,3,4,5,6,7,8];
+    for(let k=8;k;k--){const j=Math.floor(rnd()*(k+1));[ids[j],ids[k]]=[ids[k],ids[j]]}
+    const q=gen(ids,W,H),s=score(q);
+    if(best.length<36||s<best.at(-1).s){
+      best.push({q,s});best.sort((a,b)=>a.s-b.s);if(best.length>36)best.pop()
+    }
+  }
+  // Perturb one cut or swap two roles at a time, keeping the best
+  // feasible tree across restarts. Only nine windows are scored per step.
+  let winner=Infinity,solution;
+  const options=[];
+  for(const v of best){
+    if(performance.now()-frameTime>10){
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(ticket!==sequence)throw Error('이전 계산 중단');
+      frameTime=performance.now()
+    }
+    const cuts=[],ends=[];v.s=Infinity;
+    const opt={s:Infinity};options.push(opt);
+    function visit(q){if(q.a){cuts.push(q);visit(q.a);visit(q.b)}else ends.push(q)}
+    visit(v.q);
+    for(let j=0;j<2300;j++){
+      const pick=rnd(),q=cuts[Math.floor(rnd()*8)],a=ends[Math.floor(rnd()*9)],b=ends[Math.floor(rnd()*9)];
+      const base=q.ratio,axis=q.axis,first=a.id,last=b.id;
+      const temp=1-j/2300;
+      if(pick<.16){a.id=last;b.id=first}
+      else if(pick<.205)q.axis=!axis;
+      else q.ratio=Math.min(.94,Math.max(.06,base+(rnd()-.5)*(.055+temp*.245)));
+      let s=score(v.q);
+      const length=p=>Math.max(p.w,p.h)/u,depth=p=>Math.min(p.w,p.h)/u;
+      for(const j of [5,7]){
+        const a=leaves[j],b=leaves[j+1];
+        s+=4*sq(length(a)-depth(a)-length(b))+4*sq(depth(a)-depth(b))
+      }
+      s+=4*sq(length(leaves[5])-length(leaves[7]))+3*sq(depth(leaves[5])-depth(leaves[7]));
+      if(s<opt.s){opt.s=s;opt.items=leaves.slice()}
+      if(s<v.s||rnd()<Math.exp((v.s-s)/(.007+temp*temp*3.5)))v.s=s;
+      else {q.axis=axis;q.ratio=base;a.id=first;b.id=last}
+    }
+  }
+  // Keep the best minima from independent searches. Check fragile necks
+  // again at four times the planning resolution before choosing a layout.
+  const L=4*n;
+  plan.width=plan.height=L;
+  ctx.drawImage(im,frame[0]*L/W,frame[1]*L/H,frame[2]*L/W,frame[3]*L/H);
+  const alpha=ctx.getImageData(0,0,L,L).data;
+  const queue=new Int32Array(L*L),seen=new Int32Array(L*L);
+  let generation=0;
+  function topology(p){
+    const x=Math.round(p.x*L/W),y=Math.round(p.y*L/H),r=Math.round((p.x+p.w)*L/W),b=Math.round((p.y+p.h)*L/H);
+    let count=0;
+    generation++;
+    function flood(i){
+      let size=0;
+      const add=j=>{
+        if(seen[j]!==generation&&alpha[j*4+3]>65){
+          seen[j]=generation;queue[size++]=j
+        }
+      };
+      add(i);
+      for(let j=0;j<size;j++){
+        const k=queue[j],cx=k%L;
+        if(cx>x)add(k-1);if(cx<r-1)add(k+1);
+        if(k>=(y+1)*L)add(k-L);if(k<(b-1)*L)add(k+L)
+      }
+      return size
+    }
+    for(let v=y;v<b;v++)for(let i=v*L+x;i<v*L+r;i++){
+      if(alpha[i*4+3]>65&&seen[i]!==generation&&flood(i)>2)count++;
+    }
+    return Math.abs(1-count)
+  }
+  for(const row of options.sort((a,b)=>a.s-b.s)){
+    if(!row.items||row.s>9999)break;
+    if(performance.now()-frameTime>12){
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(ticket!==sequence)throw Error('이전 계산 중단');
+      frameTime=performance.now()
+    }
+    if(row.s>=winner)break;
+    let s=row.s+150*(1-row.items[4].fill);
+    for(const p of row.items){
+      s+=25*topology(p);
+      if(s>=winner)break
+    }
+    if(s<winner){winner=s;solution=row.items}
+  }
+  if(winner>9999)throw Error('도형이 너무 가늘어요. 선을 굵게 하거나 모자이크 방식을 사용하세요.');
+  leaves.splice(0,9,...solution);
+  // Prefer the fullest corner where the four cells face one another.
+  for(const p of leaves){
+    const x=Math.round(p.x*n/W),y=Math.round(p.y*n/H),r=Math.round((p.x+p.w)*n/W),b=Math.round((p.y+p.h)*n/H);
+    const mx=(x+r)>>1,my=(y+b)>>1;
+    p.ink=[mass(x,y,mx,my),mass(mx,y,r,my),mass(mx,my,r,b),mass(x,my,mx,b)]
+  }
+  return {leaves,u}
+}
+
+// Every destination below is specified by a rotation and a translation.
+// In particular, the two code elbows occupy disjoint rectangular strips.
+function placeMenuRects({leaves,u},W,H){
+  const list=[],slots=[[],[],[]],rect=(w,h)=>[[0,0],[w,0],[w,h],[0,h]];
+  function add(slot,p,ring,x,y,q,angle=0){
+    const center=poly=>poly.reduce(([x,y],[a,b])=>[x+a/poly.length,y+b/poly.length],[0,0]);
+    if(areaOf(ring)<0)ring.reverse();
+    const [a,b]=center(ring),offset=mapLoops([ring],([l,t])=>[l-a,t-b])[0];
+    const [cx,cy]=turn([x,y],angle);
+    const k={slot,offset,src:[p.x+a,p.y+b],dst:[cx,cy],rot:q+angle};
+    slots[slot].push(k);list.push(k)
+  }
+  for(let i=0;i<4;i++){
+    const p=leaves[i],best=p.ink.indexOf(Math.max(...p.ink));
+    const quarter=(i+2-best+4)%4;
+    const [w,h]=quarter%2?[p.h,p.w]:[p.w,p.h];
+    add(0,p,rect(p.w,p.h),(i===0||i===3?-1:1)*(w/2+.115*u),(i<2?-1:1)*(h/2+.115*u),quarter*Math.PI/2)
+  }
+  // A rectangle becomes a triangle. Swing its two right corners through
+  // 180 degrees about the quarter points of the right edge.
+  const p=leaves[4],side=p.w>p.h,w=side?p.h:p.w,h=side?p.w:p.h;
+  function flap(r,mid){
+    const src=side?r.map(([x,y])=>[y,w-x]):r;
+    let x=0,y=0;
+    for(const [a,b] of r){x+=a/r.length;y+=b/r.length}
+    add(1,p,src,mid?2*w-x:x,mid?2*mid-y:y,(side?Math.PI/2:0)+(mid?Math.PI:0))
+  }
+  flap([[0,0],[w,h/4],[w,h*.75],[0,h]],0);
+  flap([[0,0],[w,0],[w,h/4]],h/4);
+  flap([[0,h],[w,h],[w,h*.75]],h*.75);
+  const pair=[];
+  for(let j=0;j<2;j++){
+    const a=leaves[5+j*2],b=leaves[6+j*2],angle=-Math.PI/4+j*Math.PI;
+    const long=Math.max(a.w,a.h),t=Math.min(a.w,a.h),short=Math.max(b.w,b.h),s=Math.min(b.w,b.h);
+    const orient=(p,tall)=>{
+      const q=Number((p.h>p.w)!==tall);
+      const start=tall?(q?p.ink[0]+p.ink[3]:p.ink[0]+p.ink[1]):(q?p.ink[2]+p.ink[3]:p.ink[0]+p.ink[3]);
+      const reverse=start<p.ink.reduce((s,v)=>s+v,0)/2;
+      return (q+(reverse?2:0))*Math.PI/2
+    };
+    add(2,a,rect(a.w,a.h),long/2,t/2,orient(a,false),angle);
+    add(2,b,rect(b.w,b.h),s/2,t+short/2,orient(b,true),angle);
+    pair.push(slots[2].slice(-2))
+  }
+  const bounds=items=>boundsOf(items.map(k=>k.offset.map(v=>{
+    const [x,y]=turn(v,k.rot);return [k.dst[0]+x,k.dst[1]+y]
+  })));
+  for(const [j,items] of pair.entries()){
+    const box=bounds(items);
+    for(const k of items){
+      k.dst[0]+=(j?.25*u-box.l:-.25*u-box.r);k.dst[1]-=box.y
+    }
+  }
+  const boxes=slots.map(bounds);
+  const scale=Math.min(352/H,605/W,...boxes.map(b=>Math.min(222/b.w,216/b.h)));
+  const tiles=list.map(({slot,src,dst,rot,offset})=>{
+    const origin=[480+(src[0]-W/2)*scale,235+(src[1]-H/2)*scale,0,0];
+    const end=[480+(slot-1)*280+(dst[0]-boxes[slot].x)*scale,229+(dst[1]-boxes[slot].y)*scale,rot*2/Math.PI,slot];
+    return [1,0,0,0,[origin,end],[mapLoops([offset],([x,y])=>[x*scale,y*scale])]]
+  });
+  return {tiles,scale}
+}
+// A tiling of the source frame also partitions every subset of that frame,
+// including curves, holes, gradients and translucent regions. Check the
+// transformed windows, not a raster approximation of the user's outline.
+function checkMenuWindows(tiles,width,height){
+  const x=480-width/2,y=235-height/2;
+  const box=[[x,y],[x+width,y],[x+width,y+height],[x,y+height]];
+  const parts=tiles.map(t=>({g:t[5][0],moves:t[4].map(([a,b,r])=>[a,b,r*Math.PI/2])}));
+  const src=exMetric(parts,{area:width*height,rings:[box]},0);
+  const dst=exMetric(parts,{area:width*height,rings:[]},1);
+  const overflow=parts.some(p=>placeLoops(p.g,p.moves[1]).flat().some(([a,b])=>a<0||b<0||a>960||b>470));
+  if(overflow||![src.miss,src.spill,src.overlap,dst.overlap].every(x=>x<1e-7))
+    throw Error('조각의 면적 오차가 커서 정밀 조립을 중단했어요.');
+  return {width,height,miss:src.miss,spill:src.spill,sourceOverlap:src.overlap,menuOverlap:dst.overlap}
+}
+async function adaptiveMenu(art,buttons,ticket){
+  if(curvePlans.has(art))return {...curvePlans.get(art),buttons};
+  const doc=new DOMParser().parseFromString(art.safe,'image/svg+xml'),root=doc.documentElement;
+  const box=root.getAttribute('viewBox').trim().split(/[\s,]+/).map(Number);
+  const [l,t,w,h]=artFrame(doc,box),k=200/Math.max(w,h),W=w*k,H=h*k;
+  const frame=[(box[0]-l)*k,(box[1]-t)*k,box[2]*k,box[3]*k];
+  const z=1200/Math.max(box[2],box[3]);
+  for(const [i,key] of ['width','height'].entries()){
+    const size=z*box[2+i];
+    root.setAttribute(key,size);root.style?.setProperty(key,size+'px','important')
+  }
+  const svg=new XMLSerializer().serializeToString(root);
+  const bytes=typeof TextEncoder==='function'?new TextEncoder().encode(svg):
+    Uint8Array.from(unescape(encodeURIComponent(svg)),c=>c.charCodeAt(0));
+  let data='';
+  for(let i=0;i<bytes.length;i+=16384)data+=String.fromCharCode(...bytes.subarray(i,i+16384));
+  const texture='data:image/svg+xml;base64,'+btoa(data);
+  const im=new Image();
+  await new Promise((ok,fail)=>{im.onload=ok;im.onerror=()=>fail(Error('SVG 문법을 확인해 주세요.'));im.src=texture});
+  const {tiles,scale}=placeMenuRects(await findMenuRects(im,frame,W,H,ticket),W,H);
+  const rect=[480+(frame[0]-W/2)*scale,235+(frame[1]-H/2)*scale,frame[2]*scale,frame[3]*scale];
+  const windows=checkMenuWindows(tiles,scale*W,scale*H);
+  const result={tiles,windows,adaptive:true,rigid:true,outline:true,width:960,height:470,pitch:14,surface:im,texture,rect,
+    buttonsXY:[200,480,760].map(x=>[x,229,252,294])};
+  curvePlans.set(art,result);
+  return {...result,buttons}
 }
 
 let originPreset=true,originSketch=null;
@@ -17902,6 +18268,8 @@ async function assembleUI(unfold=false){
     $('thumb').style.setProperty('--thumb-bg',suggestedBackground(bgArt));
     $('thumb').src=art.preview;showFilename();
     flag('samples','index',String(examples.findIndex(x=>x[1]===logo)));
+    $('adaptiveNote').hidden=true;
+    $('palette').disabled=false;
     if(freeMode){await assembleSequence(art,ticket,unfold);return}
     const iconsToDraw=config().map(o=>o.raw||symbolSvg(o.icon));
     if(music)iconsToDraw.push(symbolSvg('이전 곡'),symbolSvg('일시정지'),symbolSvg('다음 곡'));
@@ -17923,7 +18291,12 @@ async function assembleUI(unfold=false){
     if(ticket!==sequence)return;
     const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
-    if($('method').value==='menuCut'){
+    const customFit=$('method').value==='menuCut'&&axis!=='free'&&slots===3&&art.safe&&!art.strip&&!art.butterfly&&
+      config().every((o,i)=>!o.raw&&o.icon===['작업','재생','코드'][i]);
+    if(customFit){
+      next=await adaptiveMenu(art,buttonList,ticket);
+      if(ticket!==sequence)return
+    }else if(['menuCut','strictMenu'].includes($('method').value)){
       if(art.butterfly&&slots===3&&targets.every(t=>t.panes?.length===8)){
         next=largePieces(compiled,art,targets,buttonList,false,axis,24,true);
         if(!next.exact)next=null
@@ -17950,12 +18323,21 @@ async function assembleUI(unfold=false){
       }
     }
     const menu=kind==='nav'&&axis!=='free'&&slots===3;
+    if(next.adaptive){
+      $('palette').value='source';$('palette').disabled=true
+    }
     mount({...next,menu,...appearance()});enable(true);refreshLinks();placementMode();
-    setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
-    setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
+    $('adaptiveNote').hidden=!next.adaptive;
+    if(next.adaptive){
+      setCopy('running',()=>tr('원본 SVG · 이동과 회전'));
+      setCopy('explain',()=>tr('원본의 곡선을 그대로 잘라 메뉴를 만들어요. 아이콘의 윤곽은 로고에 따라 달라져요.'));
+    }else{
+      setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
+      setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
       tr(next.traced?'렌더링 윤곽 추출':'SVG 경로 분석')+' · '+(next.original===1?tr('1개 영역'):tr('{0}개 영역',next.original))+
       ' → '+pieceCount(next.tiles.length)+'. '+(next.exact?tr('같은 조각을 회전하고 옮겨 두 모양을 완성해요.'):
         next.rigid?tr('목표 면적을 약 {0}% 덮어요. 틈이나 겹침이 생길 수 있어요.',next.coverage):tr('버튼 모양에 맞춰 각 조각의 윤곽도 변해요.')));
+    }
     if(unfold)switchState(1)
   }catch(e){
     if(ticket!==sequence)return;
@@ -18087,10 +18469,10 @@ function widget(){
   return '<!doctype html><html lang="'+document.documentElement.lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flutter</title><style>'+$('coreStyle').textContent+'</style></head><body class="standalone'+mode+'"><main id="live">'+initialStage.innerHTML+'</main><script>\n'+$('playScript').textContent+'\nmount('+data+');\n<\/script></body></html>'
 }
 function vector(){
-  const f=n=>Number(n.toFixed(model.solid?9:4));
+  const f=n=>model.adaptive?n:Number(n.toFixed(model.solid?9:4));
   let result='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+model.width+' '+model.height+'">';
   if($('includeBg').checked)result+='<rect width="100%" height="100%" fill="'+model.bg+'"/>';
-  const texture=(model.solid||model.menu&&model.rigid)&&['fixed','source'].includes(model.style)&&!model.flat&&(model.shots?.[0].url||model.texture);
+  const texture=model.adaptive?model.texture:(model.solid||model.menu&&model.rigid)&&['fixed','source'].includes(model.style)&&!model.flat&&(model.shots?.[0].url||model.texture);
   if(texture){
     const [l,top,w,h]=model.shots?.[0].rect||model.rect;
     result+='<defs><image id="original" width="'+w+'" height="'+h+'" preserveAspectRatio="none" xlink:href="'+texture+'"/></defs>';
@@ -18440,7 +18822,7 @@ $('addSketch').onclick=async()=>{
 $('trace').onchange=()=>paint();
 function methodUI(){
   const grid=$('method').value==='grid',joint=isRigidSolver();
-  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid()||$('method').value==='menuCut';
+  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid()||['menuCut','strictMenu'].includes($('method').value);
   $('jointstats').hidden=!joint;$('jointopts').hidden=$('method').value!=='joint';
   $('vopts').hidden=!isVoronoi();$('vtools').hidden=!isVoronoi()&&!isSolid();
   $('deep').parentNode.hidden=isSolid();
@@ -18460,6 +18842,8 @@ function buttonMethod(){
   const nav=!freeMode&&kind==='nav';
   const opt=$('method').querySelector('[value="menuCut"]');
   opt.hidden=opt.disabled=!nav;
+  const strict=$('method').querySelector('[value="strictMenu"]');
+  strict.hidden=strict.disabled=!nav;
   $('method').value=freeMode?'cut':nav?'menuCut':'fit';
   methodUI()
 }
@@ -18499,7 +18883,10 @@ function configureDemo(){
   $('axis').value='row';
   setMode('widgets')
 }
-if(demo==='menu')configureDemo();
+if(demo==='menu'||demo==='cloud'){
+  if(demo==='cloud'){logo=cloudLogo;filename='구름.svg'}
+  configureDemo()
+}
 else{
   warmSolid();
   if(demo==='spring'){scenes=[springExample()];starter=false}
@@ -18527,7 +18914,7 @@ function animatedSvg(){
   const scene=model.style==='scene',paths=tiles.map(t=>t[5][0]);
   const tracks=tiles.map(()=>({xy:[],angle:[],fill:[],last:null}));
   const times=[],sample=[],colors=[];
-  const dim=x=>Number(x.toFixed(6));
+  const dim=x=>model.adaptive?x:Number(x.toFixed(6));
   const hex=rgb=>'#'+rgb.map(c=>Math.round(c).toString(16).padStart(2,'0')).join('');
   function record(at,still){
     times.push(Number((at/duration).toFixed(10)));
@@ -18649,7 +19036,8 @@ const menuPanels=(()=>{
     $('menuSnippet').textContent='<iframe src="./menu.html"\n  title="'+tr('로고 메뉴')+'"\n  style="width:100%;border:0;\n         height:calc(49vw + 158px)">\n</iframe>';
     $('menuCopyState').textContent='';
     $('menuSamples').replaceChildren();
-    for(const [i,[name,raw]] of examples.slice(0,5).entries()){
+    for(const i of [0,examples.length-1,1,3,4]){
+      const [name,raw]=examples[i];
       const b=el('button',{type:'button'});
       b.setAttribute('aria-label',tr(name));b.setAttribute('aria-pressed',String(logo===raw));
       b.append(el('img',{alt:'',width:44,height:44,src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw)}));

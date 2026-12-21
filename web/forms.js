@@ -81,3 +81,9 @@ const gallery=[
 const blackFish=gallery[0].raw.replace(/fill="#[a-f0-9]{6}"/gi,'fill="#000000"');
 kit.set(blackFish,kit.get(gallery[0].raw));
 examples.push(['검정 물고기',blackFish]);
+// Same file as examples/Cloud.svg, also available in the offline editor.
+const cloudLogo=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 93">
+  <path fill="#75baff" fill-rule="evenodd" d="M22 78C-5 78-6 40 17 36C21 2 69 -6 80 33C109 32 111 78 85 78ZM47 69H58V48H71L52 29L33 48H47Z"/>
+</svg>
+`;
+examples.push(['구름',cloudLogo]);

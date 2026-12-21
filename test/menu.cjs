@@ -5,7 +5,7 @@ function exercise({w,$,errors,downloads},studio,custom){
   const calls=[];
   w.open=(...args)=>calls.push(args);
   const m=w.eval('model');
-  assert(m.menu&&m.rigid&&m.exact);
+  assert(m.menu&&m.rigid&&(custom?m.adaptive:m.exact));
   assert(!$('start').hidden&&$('targetBtns').hidden);
   const groups=[0,0,0];
   for(const piece of m.tiles){
@@ -19,8 +19,32 @@ function exercise({w,$,errors,downloads},studio,custom){
     }
   }
   if(custom){
-    assert(groups.every(n=>n>0));
-    assert(m.metrics.every(v=>v.iou>99.999999&&v.overlap<1e-6))
+    assert.deepEqual(groups,[4,3,4]);
+    const {width,height,miss,spill,sourceOverlap,menuOverlap}=m.windows;
+    assert([miss,spill,sourceOverlap,menuOverlap].every(v=>v<1e-7));
+    // Independent area conservation and pairwise separating axes.
+    for(const j of [0,1]){
+      const rings=m.tiles.map(t=>{
+        const [x,y,r]=t[4][j],c=Math.cos(r*Math.PI/2),s=Math.sin(r*Math.PI/2);
+        return t[5][0][0].map(([a,b])=>[x+a*c-b*s,y+a*s+b*c])
+      });
+      let sum=0;
+      for(const [i,g] of rings.entries()){
+        const edges=g=>g.map(([x,y],k)=>[x,y,...g[(k+1)%g.length]]);
+        for(const [x,y,u,v] of edges(g)){
+          sum+=(x*v-y*u)/2;
+          if(!j)assert(Math.abs(x-480)<=width/2+1e-8&&Math.abs(y-235)<=height/2+1e-8)
+        }
+        for(const h of rings.slice(i+1)){
+          assert([...edges(g),...edges(h)].some(([x,y,u,v])=>{
+            const f=([a,b])=>(u-x)*b-(v-y)*a,A=g.map(f),B=h.map(f);
+            return Math.max(...A)<=Math.min(...B)+1e-7||Math.max(...B)<=Math.min(...A)+1e-7
+          }),'overlapping windows')
+        }
+      }
+      assert(Math.abs(sum-width*height)<1e-6)
+    }
+    assert.match(m.texture,/^data:image\/svg\+xml;base64,/);
   }else assert.deepEqual(groups,[8,8,8]);
   const toggle=$('menuToggle');
   toggle.click();
@@ -39,7 +63,13 @@ function exercise({w,$,errors,downloads},studio,custom){
     }
     $('targetBtns').firstElementChild.click();
     tabs[1].click();$('previewPlay').click();$('saveMenuSVG').click();
-    assert.equal(downloads.pop().match(/<animateTransform/g).length,2*m.tiles.length);
+    const svg=downloads.pop();
+    assert.equal(svg.match(/<animateTransform/g).length,2*m.tiles.length);
+    if(custom){
+      assert(svg.includes(m.texture));
+      assert.equal(svg.match(/<clipPath /g).length,m.tiles.length);
+      assert(!/<animateTransform[^>]+type="(scale|skewX|skewY)"/.test(svg))
+    }
     tabs[2].click();$('getWidget').click();
     assert(!$('menuCode').hidden);
   }
@@ -55,15 +85,21 @@ async function run(){
   try{
     await wait();
     assert.equal($('count').textContent,'24조각');
-    for(const custom of [false,true]){
+    for(const custom of [false,'Cloud','Leaf','Star']){
       if(custom){
-        const raw=fs.readFileSync('examples/Star.svg','utf8');
-        await w.loadLogo({name:'Star.svg',size:raw.length,text:async()=>raw});
+        const raw=fs.readFileSync('examples/'+custom+'.svg','utf8');
+        await w.loadLogo({name:custom+'.svg',size:raw.length,text:async()=>raw});
+        const saved=Buffer.from(w.eval('model.texture').split(',')[1],'base64').toString();
+        assert(saved.includes(raw.match(/ d="([^"]+)"/)[1]));
       }
       exercise(studio,true,custom);
       const standalone=boot(downloads.pop());
       try{exercise(standalone,false,custom)}finally{standalone.w.close()}
     }
+    $('method').value='strictMenu';$('method').onchange();await wait();
+    assert(w.eval('model.rigid&&model.exact&&model.metrics.every(v=>v.iou>99.999999&&v.overlap<1e-6)'));
+    $('method').value='menuCut';$('method').onchange();await wait();
+    assert(w.eval('model.adaptive'));
     const url=d.querySelector('.editor input[placeholder="https://…"]');
     url.value='#custom';url.oninput();
     $('language').click();

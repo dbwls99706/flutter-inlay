@@ -9,7 +9,7 @@ function animatedSvg(){
   const scene=model.style==='scene',paths=tiles.map(t=>t[5][0]);
   const tracks=tiles.map(()=>({xy:[],angle:[],fill:[],last:null}));
   const times=[],sample=[],colors=[];
-  const dim=x=>Number(x.toFixed(6));
+  const dim=x=>model.adaptive?x:Number(x.toFixed(6));
   const hex=rgb=>'#'+rgb.map(c=>Math.round(c).toString(16).padStart(2,'0')).join('');
   function record(at,still){
     times.push(Number((at/duration).toFixed(10)));

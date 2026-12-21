@@ -285,7 +285,7 @@ $('addSketch').onclick=async()=>{
 $('trace').onchange=()=>paint();
 function methodUI(){
   const grid=$('method').value==='grid',joint=isRigidSolver();
-  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid()||$('method').value==='menuCut';
+  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid()||['menuCut','strictMenu'].includes($('method').value);
   $('jointstats').hidden=!joint;$('jointopts').hidden=$('method').value!=='joint';
   $('vopts').hidden=!isVoronoi();$('vtools').hidden=!isVoronoi()&&!isSolid();
   $('deep').parentNode.hidden=isSolid();
@@ -305,6 +305,8 @@ function buttonMethod(){
   const nav=!freeMode&&kind==='nav';
   const opt=$('method').querySelector('[value="menuCut"]');
   opt.hidden=opt.disabled=!nav;
+  const strict=$('method').querySelector('[value="strictMenu"]');
+  strict.hidden=strict.disabled=!nav;
   $('method').value=freeMode?'cut':nav?'menuCut':'fit';
   methodUI()
 }
@@ -344,7 +346,10 @@ function configureDemo(){
   $('axis').value='row';
   setMode('widgets')
 }
-if(demo==='menu')configureDemo();
+if(demo==='menu'||demo==='cloud'){
+  if(demo==='cloud'){logo=cloudLogo;filename='구름.svg'}
+  configureDemo()
+}
 else{
   warmSolid();
   if(demo==='spring'){scenes=[springExample()];starter=false}

@@ -84,7 +84,7 @@ function localizeStudio(){
   }
   showFilename();resolveBackground();editor();
   if(!model)return;
-  $('count').textContent=pieceCount(model.tiles.length);
+  $('count').textContent=menuCount();
   if(model.flow){
     const items=[originItem(),...scenes];
     if(ready&&items.length===model.names.length){

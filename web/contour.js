@@ -21,6 +21,23 @@ function outlinePath(t,p){
 }
 function drawContour(i,t,p,pick){
   const lines=outlinePath(t,p),focus=pick===i;
+  if(model.adaptive){
+    if(!textureImage)return;
+    const [x,y,w,h]=model.rect;
+    const [u,v]=t[4][0];
+    cx.save();cx.beginPath();
+    for(const r of lines){
+      cx.moveTo(...r[0]);
+      for(let j=1;j<r.length;j++)cx.lineTo(...r[j]);
+      cx.closePath()
+    }
+    cx.clip();
+    cx.drawImage(textureImage,x-u,y-v,w,h);
+    if(focus||model.gap){
+      cx.lineWidth=focus?3:1.5;cx.strokeStyle=focus?'#baff34':model.bg;cx.stroke()
+    }
+    cx.restore();return
+  }
   const sourceTint=model.style==='source'||model.style==='auto'&&model.colors[i].startsWith('rgb');
   const ink=textureImage&&sourceTint&&!focus;
   const opacity=model.rigid?1:Math.max(0,1-2.7*((p[3]||0)+(p[4]||0)));

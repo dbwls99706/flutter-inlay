@@ -111,7 +111,11 @@ function paint(){
   const {tiles,width,height,pitch,gap}=model;
   const scale=canvas.width/width;cx.setTransform(1,0,0,1,0,0);cx.fillStyle=model.bg;cx.fillRect(0,0,canvas.width,canvas.height);
   const pick=showPiece?Math.floor(tiles.length*.17):-1;
-  if(model.solid&&['fixed','scene','mono','amber','source'].includes(model.style))drawRigid(scale,pick);
+  // When all windows coincide in their original frame their union is the
+  // source itself. Rasterize that union once to avoid alpha seams.
+  if(model.adaptive&&!state&&!isMoving&&pick<0&&!gap&&textureImage){
+    cx.setTransform(scale,0,0,scale,0,0);cx.drawImage(textureImage,...model.rect)
+  }else if(model.solid&&['fixed','scene','mono','amber','source'].includes(model.style))drawRigid(scale,pick);
   else for(let i=0;i<tiles.length;i++){
     const t=tiles[i],p=poses[i],size=(t[0]||1)*pitch;
     const [x,y,r]=p,a=r*Math.PI*.5,c=Math.cos(a)*scale,s=Math.sin(a)*scale;
@@ -236,6 +240,9 @@ function switchState(goal,instant=false){
   }
   frame(started)
 }
+function menuCount(){
+  return model.adaptive?(document.documentElement.lang==='ko'?model.tiles.length+'개 영역':model.tiles.length+' regions'):pieceCount(model.tiles.length)
+}
 function mount(next){
   if(typeof menuPanels!=='undefined')menuPanels.close(false);
   $('live').classList.remove('loading');
@@ -243,7 +250,7 @@ function mount(next){
   const px=canvas.clientWidth;
   const ratio=model.solid&&px?Math.max(1,Math.min(2,px*(window.devicePixelRatio||1)/model.width)):2;
   canvas.width=Math.round(ratio*model.width);canvas.height=Math.round(ratio*model.height);canvas.style.aspectRatio=model.width+'/'+model.height;
-  $('count').textContent=pieceCount(model.tiles.length);
+  $('count').textContent=menuCount();
   stage.classList.toggle('menuDemo',!!model.menu);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
     let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);if(!model.menu)b.title=model.buttons[j].label;

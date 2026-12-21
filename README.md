@@ -20,7 +20,9 @@ Inlay cuts one set of pieces for the whole sequence. In the default mode each pi
 
 [Try the logo menu](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=menu). Click the butterfly to assemble three buttons from its 24 triangles. Each icon uses eight pieces. Switch between the editor, SVG preview and code example inside the stage. Use the same button below the stage to return to the logo.
 
-Choose **Editor** and upload an SVG to try your own logo. By default the solver cuts the logo and all three icons together. The pieces only translate and rotate. Curves are approximated with polygons, so a drawing can take hundreds of pieces. If the solver cannot find a precise fit, it reports an error. Custom URLs and links in exported HTML widgets open in the same tab.
+[Try the cloud menu](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=cloud). Choose **Editor → Use my SVG**. The editor uses the original SVG as the artwork for 11 rigid regions. Four form the grid, three form the play triangle and four form the code brackets. The outlines depend on the logo. Separate parts of a drawing can share a region and move together.
+
+The search uses a small alpha image to choose cuts. The exported SVG keeps the vector source and clips it in the same local coordinates for every frame. The editor checks that the windows tile the source frame and have no interior overlap at rest. This check says nothing about matching a separate target SVG. For fixed icon outlines choose **Fixed icons · precise**. That mode approximates curves with polygons and may take hundreds of pieces. Custom URLs and exported widget links open in the same tab.
 
 [Turn the butterfly into 봄](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=spring), the Korean word for spring. Try **24** under **Pieces**, then switch back to **Auto · precise**. Watch the left end of the middle stroke as the pieces settle.
 

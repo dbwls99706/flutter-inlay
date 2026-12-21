@@ -136,6 +136,8 @@ async function assembleUI(unfold=false){
     $('thumb').style.setProperty('--thumb-bg',suggestedBackground(bgArt));
     $('thumb').src=art.preview;showFilename();
     flag('samples','index',String(examples.findIndex(x=>x[1]===logo)));
+    $('adaptiveNote').hidden=true;
+    $('palette').disabled=false;
     if(freeMode){await assembleSequence(art,ticket,unfold);return}
     const iconsToDraw=config().map(o=>o.raw||symbolSvg(o.icon));
     if(music)iconsToDraw.push(symbolSvg('이전 곡'),symbolSvg('일시정지'),symbolSvg('다음 곡'));
@@ -157,7 +159,12 @@ async function assembleUI(unfold=false){
     if(ticket!==sequence)return;
     const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
-    if($('method').value==='menuCut'){
+    const customFit=$('method').value==='menuCut'&&axis!=='free'&&slots===3&&art.safe&&!art.strip&&!art.butterfly&&
+      config().every((o,i)=>!o.raw&&o.icon===['작업','재생','코드'][i]);
+    if(customFit){
+      next=await adaptiveMenu(art,buttonList,ticket);
+      if(ticket!==sequence)return
+    }else if(['menuCut','strictMenu'].includes($('method').value)){
       if(art.butterfly&&slots===3&&targets.every(t=>t.panes?.length===8)){
         next=largePieces(compiled,art,targets,buttonList,false,axis,24,true);
         if(!next.exact)next=null
@@ -184,12 +191,21 @@ async function assembleUI(unfold=false){
       }
     }
     const menu=kind==='nav'&&axis!=='free'&&slots===3;
+    if(next.adaptive){
+      $('palette').value='source';$('palette').disabled=true
+    }
     mount({...next,menu,...appearance()});enable(true);refreshLinks();placementMode();
-    setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
-    setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
+    $('adaptiveNote').hidden=!next.adaptive;
+    if(next.adaptive){
+      setCopy('running',()=>tr('원본 SVG · 이동과 회전'));
+      setCopy('explain',()=>tr('원본의 곡선을 그대로 잘라 메뉴를 만들어요. 아이콘의 윤곽은 로고에 따라 달라져요.'));
+    }else{
+      setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
+      setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
       tr(next.traced?'렌더링 윤곽 추출':'SVG 경로 분석')+' · '+(next.original===1?tr('1개 영역'):tr('{0}개 영역',next.original))+
       ' → '+pieceCount(next.tiles.length)+'. '+(next.exact?tr('같은 조각을 회전하고 옮겨 두 모양을 완성해요.'):
         next.rigid?tr('목표 면적을 약 {0}% 덮어요. 틈이나 겹침이 생길 수 있어요.',next.coverage):tr('버튼 모양에 맞춰 각 조각의 윤곽도 변해요.')));
+    }
     if(unfold)switchState(1)
   }catch(e){
     if(ticket!==sequence)return;
@@ -321,10 +337,10 @@ function widget(){
   return '<!doctype html><html lang="'+document.documentElement.lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flutter</title><style>'+$('coreStyle').textContent+'</style></head><body class="standalone'+mode+'"><main id="live">'+initialStage.innerHTML+'</main><script>\n'+$('playScript').textContent+'\nmount('+data+');\n<\/script></body></html>'
 }
 function vector(){
-  const f=n=>Number(n.toFixed(model.solid?9:4));
+  const f=n=>model.adaptive?n:Number(n.toFixed(model.solid?9:4));
   let result='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '+model.width+' '+model.height+'">';
   if($('includeBg').checked)result+='<rect width="100%" height="100%" fill="'+model.bg+'"/>';
-  const texture=(model.solid||model.menu&&model.rigid)&&['fixed','source'].includes(model.style)&&!model.flat&&(model.shots?.[0].url||model.texture);
+  const texture=model.adaptive?model.texture:(model.solid||model.menu&&model.rigid)&&['fixed','source'].includes(model.style)&&!model.flat&&(model.shots?.[0].url||model.texture);
   if(texture){
     const [l,top,w,h]=model.shots?.[0].rect||model.rect;
     result+='<defs><image id="original" width="'+w+'" height="'+h+'" preserveAspectRatio="none" xlink:href="'+texture+'"/></defs>';
