@@ -92,6 +92,19 @@ async function run(){
       try{exercise(standalone,false,custom)}finally{standalone.w.close()}
     }
     assert(counts.size>1);
+    for(const [name,body] of [
+      ['thin','<circle cx="50" cy="50" r="46" fill="none" stroke="black" stroke-width="3"/>'],
+      ['faded','<g opacity=".65"><circle cx="40" cy="40" r="40"/></g>']
+    ]){
+      const raw='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-25 -10 150 112">'+body+'</svg>';
+      await w.loadLogo({name:name+'.svg',size:raw.length,text:async()=>raw});
+      const m=w.eval('model');
+      assert(m.stencil&&m.tiles.length<40&&m.windows.every(x=>x.iou>99.999999));
+      assert(m.fit.every(v=>name==='thin'?v>99:v>64&&v<66));
+      console.log(name,m.tiles.length,m.fit)
+    }
+    const star=fs.readFileSync('examples/Star.svg','utf8');
+    await w.loadLogo({name:'Star.svg',size:star.length,text:async()=>star});
     $('menuLayouts').lastElementChild.click();await wait();
     assert(w.eval('model.adaptive&&!model.stencil&&model.windows.every(v=>v.iou>99.999999)&&Math.min(...model.fit)>98'));
     $('menuToggle').click();

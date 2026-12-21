@@ -18078,7 +18078,7 @@ function chooseMenuCover(doc,box,ink){
   throw Error('윤곽을 추출할 수 없어요.')
 }
 
-// Cut glyphs out of opaque regions. The material outside all cuts travels
+// Cut glyphs from the interior of the drawing. The material outside all cuts travels
 // as the negative of the drawing. No replacement ink in either pose.
 function menuGlyphs(){
   const squares=[];
@@ -18108,6 +18108,8 @@ function menuGlyphs(){
 function stencilField(ink){
   const w=ink.width,h=ink.height,stride=w+1;
   const a=ink.getContext('2d').getImageData(0,0,w,h).data;
+  let peak=0;
+  for(let i=3;i<a.length;i+=4)peak=Math.max(peak,a[i]);
   const table=new Uint32Array(stride*(h+1));
   let l=w,r=0,t=h,b=0,area=0;
   for(let y=0;y<h;y++){
@@ -18115,12 +18117,12 @@ function stencilField(ink){
     for(let x=0;x<w;x++){
       const v=a[(y*w+x)*4+3];
       if(v){l=Math.min(l,x);r=Math.max(r,x+1);t=Math.min(t,y);b=Math.max(b,y+1)}
-      if(v<255)row++;else area++;
+      if(v<peak||!v)row++;else area++;
       table[(y+1)*stride+x+1]=table[y*stride+x+1]+row
     }
   }
   const free=(x,y,u,v)=>table[y*stride+x]+table[v*stride+u]===table[y*stride+u]+table[v*stride+x];
-  return {l,r,t,b,area,free}
+  return {l,r,t,b,area,free,peak}
 }
 function nestGlyphs(shapes,f,unit,strategy,limit){
   const {l,r,t,b,free}=f,used=[],placed=[];
@@ -18169,8 +18171,7 @@ function stencilMenu(im,texture){
   const ink=menuInk(im),field=stencilField(ink),{l,r,t,b,area}=field;
   const s=Math.min(470/(r-l),188/(b-t));
   const size=Math.min(92,s*Math.sqrt(area*.22));
-  if(size<42)return;
-  const shapes=menuGlyphs();
+  let shapes=menuGlyphs();
   let best;
   for(const ratio of [1,.92,.83,.74]){
     const width=size*ratio,unit=width/s;
@@ -18181,6 +18182,15 @@ function stencilMenu(im,texture){
       if(best?.placed.length===shapes.flat().length)break
     }
     if(best?.placed.length===shapes.flat().length)break
+  }
+  if(!best||best.placed.length>23){
+    for(const [width,thickness] of [[56,.074],[46,.065],[42,.052],[36,.059],[32,.062]]){
+      if(s*s*area<width*width*thickness*12)continue;
+      const outlines=outlineGlyphs(thickness);
+      const placed=lineNest(outlines,field,width/s,best?best.placed.length-1:60);
+      if(placed){best={placed,width};shapes=outlines}
+      if(best?.placed.length===23)break
+    }
   }
   if(!best)return;
   const x0=480-(l+r)*s/2,y0=235-(t+b)*s/2;
@@ -18205,8 +18215,73 @@ function stencilMenu(im,texture){
     exMetric(parts.filter((_,i)=>tiles[i][4][1][3]===j),{rings,area:massOf(rings)},1))];
   if(!result.windows.every(m=>m.iou>99.999999&&m.overlap<1e-6&&m.spill<1e-6&&m.miss<1e-6))return;
   result.fit=menuLayers(result,im).map((l,i)=>menuSimilarity(l,references[i]));
-  if(Math.min(...result.fit)<99)return;
+  if(Math.min(...result.fit)<98*field.peak/255)return;
   return result
+}
+
+// For narrow ink, cut the sides of outlined icons along the local stroke.
+// The quadrilaterals meet at miters in the destination, with no double ink.
+function outlineGlyphs(d){
+  function sides(a,b,loop=true){
+    return a.slice(loop?0:1).map((_,i)=>{
+      const j=(i+1)%a.length;
+      const r=[a[i],a[j],b[j],b[i]];
+      return exArea(r)>0?r:r.reverse()
+    })
+  }
+  const square=(x,y,r)=>[[x-r,y-r],[x+r,y-r],[x+r,y+r],[x-r,y+r]];
+  const squares=[-.25,.25].flatMap(x=>[-.25,.25].flatMap(y=>sides(square(x,y,.20),square(x,y,.20-d))));
+  const tri=r=>[[-.5*r,-.8660254*r],[r,0],[-.5*r,.8660254*r]];
+  const brackets=[-1,1].flatMap(sign=>{
+    const edge=t=>[[sign*(.14+t),-.46],[sign*(.6+t),0],[sign*(.14+t),.46]];
+    return sides(edge(0),edge(d*Math.SQRT2),false)
+  });
+  return [squares,sides(tri(.64),tri(.64-2*d)),brackets]
+}
+function lineNest(shapes,field,unit,limit){
+  const {l,r,t,b,free}=field;
+  const step=Math.max(2,Math.round(Math.max(r-l,b-t)/230)),seeds=[];
+  for(let v=t+step;v<b-step;v+=step)for(let u=l+step;u<r-step;u+=step)
+    if(free(u-2,v-2,u+2,v+2))seeds.push([u,v]);
+  const placed=[],used=[];
+  function segment(ring,slot){
+    const a=ring[0],z=ring[1],angle=Math.atan2(z[1]-a[1],z[0]-a[0]);
+    const flat=ring.map(p=>turn(p,-angle)),box=boundsOf([flat]);
+    return {ring,slot,angle,box}
+  }
+  const queue=shapes.flatMap((g,i)=>g.map(r=>segment(r,i)));
+  const dirs=Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/24),Math.sin(i*Math.PI/24),i/12]);
+  while(queue.length){
+    if(queue.length+placed.length>limit)return;
+    queue.sort((a,b)=>a.box.w-b.box.w);
+    const {ring,slot,angle,box}=queue.pop();
+    const w=box.w*unit,h=box.h*unit;
+    const count=Math.ceil(w/step),half=w/2;
+    const center=turn([box.x,box.y],angle);
+    let found=false;
+    search:for(const [u,v] of seeds){
+      if(used.some(p=>Math.hypot(u-p.u,v-p.v)<p.radius+half+2))continue;
+      angles:for(const [c,s,rot] of dirs){
+        // A chain of axis-aligned boxes encloses the rotated strip.
+        const dx=(Math.abs(c)*w/count+s*h)/2+1,dy=(s*w/count+Math.abs(c)*h)/2+1;
+        for(let j=0;j<count;j++){
+          const k=w*((j+.5)/count-.5),x=u+c*k,y=v+s*k;
+          const x0=Math.floor(x-dx),x1=Math.ceil(x+dx),y0=Math.floor(y-dy),y1=Math.ceil(y+dy);
+          if(x0<l||y0<t||x1>r||y1>b||!free(x0,y0,x1,y1))continue angles
+        }
+        const radius=Math.hypot(w,h)/2;
+        if(used.some(p=>Math.hypot(u-p.u,v-p.v)<p.radius+radius+2))continue;
+        used.push({u,v,radius});
+        placed.push({u,v,rot:rot-angle*2/Math.PI,ring,slot,box:{x:center[0],y:center[1]}});
+        found=true;break search
+      }
+    }
+    if(found)continue;
+    if(w<Math.max(2*h,step*3))return;
+    const m=midpoint(ring[0],ring[1]),n=midpoint(ring[2],ring[3]);
+    for(const q of [[ring[0],m,n,ring[3]],[m,ring[1],ring[2],n]])queue.push(segment(q,slot))
+  }
+  return placed
 }
 
 let originPreset=true,originSketch=null;
