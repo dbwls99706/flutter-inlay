@@ -44,3 +44,12 @@ body.compact:has(#live.flow){padding:0;background:transparent}
 .compact #spread{display:none}
 #spread[aria-pressed=true]{border-color:#fe9c53;color:#ffbd7d}
 @media(max-width:480px){.flow .transport #spread{margin-right:auto}.flow .transport .toggle{margin:0}}
+
+.menuDemo #targetBtns button{color:inherit}
+.menuDemo #targetBtns button:not(:disabled)::after{
+  content:attr(aria-label);position:absolute;top:82%;left:0;right:0;
+  font:600 clamp(11px,1.4vw,15px)/1.3 system-ui,sans-serif;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.menuDemo #targetBtns button.external:not(:disabled)::after{content:attr(aria-label) " ↗︎"}
+.menuDemo #targetBtns button:hover::after,.menuDemo #targetBtns button:focus-visible::after{text-decoration:underline;text-underline-offset:4px}

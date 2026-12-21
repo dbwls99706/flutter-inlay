@@ -38,7 +38,13 @@ const blues=['#3e72d6','#439fee','#3982e4','#3ca7ed','#56c6f2','#47b4ef','#83dfe
 const boat=svgOf(small.map((p,i)=>'<path fill="'+blues[i]+'" d="M'+triangleAt(p).map(([x,y])=>[(x+4).toFixed(7),(y+4).toFixed(7)].join(' ')).join('L')+'Z"/>').join(''),'0 0 8 8');
 const smallPrev=[part(-.4,0,-45),part(.4,0,-45)];
 const smallNext=[part(-.4,0,135),part(.4,0,135)];
-return {art,boat,raw:emblem.map(triangleAt),play:play.map(triangleAt),pause:paused.map(triangleAt),smallPrev:smallPrev.map(triangleAt),smallNext:smallNext.map(triangleAt)}
+// Three icons made from the same unit triangles as the butterfly.
+const grid=[0,1.28].flatMap(x=>[0,1.28].flatMap(y=>sq(x,y,x===y))).map(triangleAt);
+const arm=[[[0,0],[1,-1],[1,0]],[[1,-1],[2,-1],[1,0]]];
+const leftAngle=arm.concat(arm.map(r=>r.map(([x,y])=>[x,-y])));
+const code=leftAngle.concat(leftAngle.map(r=>r.map(([x,y])=>[4.3-x,y])));
+const menu={'작업':grid,'재생':[...playA,...playB].map(triangleAt),'코드':code};
+return {art,boat,menu,raw:emblem.map(triangleAt),play:play.map(triangleAt),pause:paused.map(triangleAt),smallPrev:smallPrev.map(triangleAt),smallNext:smallNext.map(triangleAt)}
 })();
 const sampleLogo=origami.art;
 const examples=[['나비',sampleLogo],['돛단배',origami.boat],['날개',mosaicLogo],['파도',svgOf(`<defs><linearGradient id="sea" x2=".8" y2="1"><stop stop-color="#70efe0"/><stop offset="1" stop-color="#4476fd"/></linearGradient></defs><g fill="none" stroke="url(#sea)" stroke-width="10" stroke-linecap="round"><path d="M8 34Q24 6 50 25T92 16M8 58Q24 30 50 49T92 40M8 82Q24 54 50 73T92 64"/></g>`)],['고리',svgOf(`<path fill="#a28aff" fill-rule="evenodd" d="M50 2A48 48 0 1 0 50.01 2M50 18A32 32 0 1 0 50.01 18"/><path fill="#ffc17a" d="M50 25 57 43 75 50 57 57 50 75 43 57 25 50 43 43Z"/>`)],['글자',svgOf(`<path fill="#eeebdf" d="M0 0H58V16H19V35H53V51H19V80H0ZM68 0H88V64H123V80H68ZM134 0H154V80H134ZM165 0H223V16H204V80H184V16H165Z"/>`,'0 0 223 80')]];
@@ -48,6 +54,7 @@ const icons={
   '다음 곡':'M3 13L48 50 3 87ZM52 13L97 50 52 87Z',
   '홈':'M3 44L50 3 97 44V96H63V62H37V96H3Z',
   '작업':'M2 2H45V45H2ZM55 2H98V45H55ZM2 55H45V98H2ZM55 55H98V98H55Z',
+  '코드':'M0 50L22 28H44L22 50L44 72H22ZM100 50L78 28H56L78 50L56 72H78Z',
   '메일':'M2 18H98L50 53ZM2 29L50 66L98 29V86H2Z',
   '좋아요':'M50 94L10 55C-18 22 23 -10 50 20C77 -10 118 22 90 55Z',
   '저장':'M16 4H84V97L50 72L16 97Z',

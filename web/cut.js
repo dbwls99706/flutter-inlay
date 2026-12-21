@@ -356,7 +356,10 @@ function largePieces(mod,art,targets,buttons,music,axis,n,rigid){
     let extent=[0,0];
     for(let s=0;s<=(music&&j===1?1:0);s++){
       let g;
-      if(music&&n===12&&j!==1){
+      const panes=targets[j].panes;
+      if(!music&&panes?.length===count){
+        g=panes.map(r=>[areaOf(r)<0?r.slice().reverse():r])
+      }else if(music&&n===12&&j!==1){
         const tris=j===0?origami.smallPrev:origami.smallNext;
         g=tris.map(r=>[areaOf(r)<0?r.slice().reverse():r])
       }else if(music&&(n===24||n===12)){

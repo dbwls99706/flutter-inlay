@@ -67,6 +67,7 @@
     }
   }
   $('expand').onclick=toggleZoom;
+  $('feed').onclick=()=>{if(model?.menu&&!state)$('start').click()};
   $('addScene').onclick=()=>{
     const panel=$('addPanel');
     panel.scrollIntoView?.({block:'nearest'});
@@ -116,7 +117,8 @@
   $('revert').onclick=()=>recall(undo,redo);$('restore').onclick=()=>recall(redo,undo);
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){
-      if(document.body.classList.contains('zoom'))toggleZoom();
+      if(document.body.classList.contains('zoom')){toggleZoom();return}
+      if(model?.menu&&state&&stage.contains(e.target)){switchState(0);$('fold').focus({preventScroll:true});return}
       const m=menus.find(m=>m.open);if(m){m.open=false;m.querySelector('summary').focus()}
       return
     }

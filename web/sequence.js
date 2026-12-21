@@ -302,7 +302,9 @@ function methodUI(){
   if(joint&&!isSolid()&&$('palette').value==='scene')$('palette').value='source'
 }
 function setMode(mode){
-  const flow=mode==='forms';freeMode=flow;++fileSerial;
+  const flow=mode==='forms';
+  if(flow&&!freeMode&&kind==='nav'&&config().some(o=>o.titleKey))$('budget').value='auto';
+  freeMode=flow;++fileSerial;
   document.body.classList.toggle('free',flow);flag('modeTabs','mode',mode);
   $('forms').hidden=$('behavior').hidden=!flow;$('widgets').hidden=flow;
   $('sceneOption').hidden=!flow;$('source').multiple=flow;$('many').hidden=!flow;
@@ -319,11 +321,22 @@ $('autoFlow').onchange=()=>{if(model?.flow){model.auto=$('autoFlow').checked;pla
 $('hoverFlow').onchange=()=>{if(model?.flow)model.hover=$('hoverFlow').checked};
 $('hold').onchange=()=>{if(model?.flow){model.hold=Number($('hold').value);queueNext()}};
 window.addEventListener('pagehide',()=>{workerIdle?.terminate();workerIdle=null});
-warmSolid();
-if(params.get('demo')==='spring'){
-  scenes=[springExample()];starter=false
+const demo=params.get('demo')??(document.referrer.startsWith('https://news.hada.io/')?'menu':'');
+const demoRoot='https://dbwls99706.github.io/flutter-inlay/';
+$('menuExample').onclick=()=>window.open('?lang='+document.documentElement.lang+'&demo=menu','_blank','noopener,noreferrer');
+if(demo==='menu'){
+  kind='nav';
+  savedConfigs.nav=[
+    ['작업','편집기',demoRoot],
+    ['재생','SVG 보기',demoRoot+'motion.svg'],
+    ['코드','코드 예제',demoRoot+'npm/']
+  ].map(([icon,titleKey,url])=>({...pickConfig(icon),titleKey,url,localLink:url.endsWith('/')?url:null}));
+  setMode('widgets')
+}else{
+  warmSolid();
+  if(demo==='spring'){scenes=[springExample()];starter=false}
+  setMode('forms')
 }
-setMode('forms');
 let faceID=0;
 $('fontFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;e.target.value='';

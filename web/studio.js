@@ -115,7 +115,7 @@ function appearance(){
 function restyle(){if(model){Object.assign(model,appearance());tint()}}
 function enable(on){ready=on;$('save').disabled=$('vector').disabled=!on;window.studioReady?.()}
 function buttonName(entry){
-  return entry.customName||entry.raw?entry.label:tr(entry.icon)
+  return entry.customName||entry.raw?entry.label:tr(entry.titleKey||entry.icon)
 }
 function meta(){return config().map((entry,j)=>({label:buttonName(entry).trim()||tr('버튼 {0}',j+1),url:safeLink(entry.url)}))}
 function refreshLinks(){
@@ -140,7 +140,13 @@ async function assembleUI(unfold=false){
     const iconsToDraw=config().map(o=>o.raw||symbolSvg(o.icon));
     if(music)iconsToDraw.push(symbolSvg('이전 곡'),symbolSvg('일시정지'),symbolSvg('다음 곡'));
     const targets=await Promise.all(iconsToDraw.map(async(raw,i)=>{
-      try{return await pictureFor(raw)}
+      try{
+        const target=await pictureFor(raw),entry=config()[i];
+        if(!music&&entry?.titleKey&&!entry.raw&&origami.menu[entry.icon]){
+          return {...target,panes:origami.menu[entry.icon]}
+        }
+        return target
+      }
       catch(e){throw Error((i+1)+'번 버튼 · '+e.message)}
     }));
     if(ticket!==sequence)return;
@@ -169,7 +175,8 @@ async function assembleUI(unfold=false){
         next.buttonsXY=positions
       }
     }
-    mount({...next,...appearance()});enable(true);refreshLinks();placementMode();
+    const menu=kind==='nav'&&axis==='row'&&slots===3&&config().every(o=>o.titleKey);
+    mount({...next,menu,...appearance()});enable(true);refreshLinks();placementMode();
     setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
     setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
       tr(next.traced?'렌더링 윤곽 추출':'SVG 경로 분석')+' · '+(next.original===1?tr('1개 영역'):tr('{0}개 영역',next.original))+
@@ -189,6 +196,7 @@ function editor(){
   $('help').textContent=tr(music?'로고를 펼친 뒤 가운데 버튼을 눌러 보세요. 이전 곡과 다음 곡, 재생과 일시정지가 동작해요.':'버튼 1~5개를 만들 수 있어요. 모양을 고르거나 각 버튼에 SVG를 넣어 보세요. 주소를 비우면 선택 상태만 바뀌어요.');
   if(music)return;
   config().forEach((entry,j)=>{
+    if(entry.localLink)entry.url=entry.localLink+'?lang='+document.documentElement.lang;
     const row=el('div',{className:'editor'}),top=el('div'),bottom=el('div');
     const sel=el('select');sel.setAttribute('aria-label',tr('{0}번 버튼 모양',j+1));
     if(entry.raw)sel.add(new Option(tr('내 SVG'),'file',true,true));
@@ -211,7 +219,7 @@ function editor(){
     let name=el('input',{type:'text',value:buttonName(entry),maxLength:40,placeholder:tr('예시) 홈…'),autocomplete:'off'}),url=el('input',{type:'text',value:entry.url,placeholder:'https://…',autocomplete:'off',spellcheck:false,maxLength:2048});
     name.setAttribute('aria-label',tr('{0}번 버튼 이름',j+1));url.setAttribute('aria-label',tr('{0}번 버튼 주소',j+1));
     name.oninput=()=>{entry.customName=true;entry.label=name.value;refreshLinks()};
-    url.oninput=()=>{entry.url=url.value;refreshLinks()};
+    url.oninput=()=>{entry.localLink=null;entry.url=url.value;refreshLinks()};
     top.append(sel,wrap,del);bottom.append(name,url);row.append(top,bottom);$('edit').append(row)
   })
 }

@@ -18,6 +18,8 @@ A browser editor for turning your artwork into shapes, words and interactive but
 
 Inlay cuts one set of pieces for the whole sequence. In the default mode each piece keeps its outline as it moves and rotates. Scrub the timeline and follow a single triangle from one wing to the tip of the star.
 
+[Try the logo menu](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=menu). Click the butterfly to turn its 24 triangles into three links. Each icon uses eight pieces. Edit the labels and URLs in **Buttons**, then export an HTML widget.
+
 [Turn the butterfly into 봄](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=spring), the Korean word for spring. Try **24** under **Pieces**, then switch back to **Auto · precise**. Watch the left end of the middle stroke as the pieces settle.
 
 The [editor](https://dbwls99706.github.io/flutter-inlay/) runs in your browser. Your artwork and fonts stay on your device. To work offline, [download the single HTML file](https://github.com/dbwls99706/flutter-inlay/raw/refs/heads/main/docs/index.html) and open it in a browser.

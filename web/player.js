@@ -152,7 +152,7 @@ function tint(){
 function statusUI(){
   stage.classList.toggle('open',!!state);
   if(model.flow){flowHUD();return}
-  $('fold').textContent=state?tr('로고로 접기'):tr('UI로 펼치기');
+  $('fold').textContent=model.menu?tr(state?'메뉴 닫기':'메뉴 열기'):state?tr('로고로 접기'):tr('UI로 펼치기');
   $('playbar').hidden=!(model.music&&state);
   $('targetBtns').hidden=!state;
   $('start').hidden=!!state;
@@ -161,6 +161,12 @@ function statusUI(){
   if(model.music&&list[1])list[1].setAttribute('aria-label',active?tr('일시정지'):tr('재생'));
   for(let j=0;j<list.length;j++){list[j].disabled=isMoving;list[j].setAttribute('aria-pressed',String(model.music?(active&&j===1):selected===j))}
   $('feed').textContent=!state?tr('로고를 누르면 조각이 펼쳐집니다'):model.music?('0'+(idx+1)+'  /  '+tr(titles[idx])+(active?tr(' · 재생 중'):'')):selected>=0?tr('{0} 선택됨',model.buttons[selected].label):model.buttons.map(x=>x.label).join('   ·   ');
+  if(model.menu){
+    $('start').setAttribute('aria-label',tr('로고를 눌러 메뉴 열기'));
+    for(const [j,button] of Array.from(list).entries())button.classList.toggle('external',/^(https?:|mailto:)/i.test(model.buttons[j].url));
+    if(!state)$('feed').textContent=tr('로고를 눌러 메뉴 열기');
+    else if(selected<0&&model.buttons.every(b=>b.url&&!b.url.startsWith('#')))$('feed').textContent=tr('메뉴를 선택하면 새 탭에서 열려요')
+  }
   $('phase').textContent=!state?tr('로고'):model.music?tr('플레이어'):tr('버튼');
   if(model.music)timer()
 }
@@ -184,6 +190,7 @@ function switchState(goal,instant=false){
   if(!model)return;
   if(model.flow){jump(goal,instant);return}
   if(!goal){halt();selected=-1}
+  const focusMenu=model.menu&&goal&&document.activeElement===$('start')&&$('start').matches(':focus-visible');
   const old=state;state=goal;cancelAnimationFrame(raf);
   const ms=instant||matchMedia('(prefers-reduced-motion: reduce)').matches?0:old&&goal?340:model.ms;
   const slow=!!(old&&goal);from=poses.map(p=>p.slice());started=performance.now();isMoving=true;statusUI();
@@ -206,7 +213,10 @@ function switchState(goal,instant=false){
       p[0]=Math.min(model.width-margin,Math.max(margin,p[0]));
       p[1]=Math.min(model.height-margin,Math.max(margin,p[1]));
     }
-    if(f===1){isMoving=false;statusUI()}else raf=requestAnimationFrame(frame);
+    if(f===1){
+      isMoving=false;statusUI();
+      if(focusMenu&&document.activeElement===document.body)$('targetBtns').firstElementChild?.focus({preventScroll:true})
+    }else raf=requestAnimationFrame(frame);
     paint()
   }
   frame(started)
@@ -218,6 +228,7 @@ function mount(next){
   const ratio=model.solid&&px?Math.max(1,Math.min(2,px*(window.devicePixelRatio||1)/model.width)):2;
   canvas.width=Math.round(ratio*model.width);canvas.height=Math.round(ratio*model.height);canvas.style.aspectRatio=model.width+'/'+model.height;
   $('count').textContent=pieceCount(model.tiles.length);
+  stage.classList.toggle('menuDemo',!!model.menu);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
     let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);b.title=model.buttons[j].label;
     Object.assign(b.style,{left:(x-w/2)*100/model.width+'%',top:(y-h/2)*100/model.height+'%',width:w*100/model.width+'%',height:h*100/model.height+'%'});
