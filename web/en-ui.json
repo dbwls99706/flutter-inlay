@@ -1,5 +1,10 @@
 {
-  "원본 SVG를 11개 영역으로 나눠요. 각 영역은 모양을 유지한 채 이동하고 회전해요.":"The menu uses 11 regions of your SVG. Each keeps its shape as it moves and rotates.",
+  "격자":"Grid","아이콘 오려내기":"Cut out icons","전부 재조립":"Use all pieces",
+  "아이콘 일치율 · IoU":"Icon match · IoU",
+  "로고에서 아이콘을 오려내요. 위에 남은 부분도 한 조각으로 세요.":"The icons come out of the logo. The frame above them counts as one moving region.",
+  "오려낼 공간이 부족해서 전체를 재조립했어요.":"The icons wouldn’t fit inside the logo, so the whole design went into the buttons.",
+  "모든 조각을 세 아이콘에 써요. 곡선 주변에 작은 틈이 남을 수 있어요.":"All the pieces go into the three icons. Curved edges can leave small gaps.",
+  "아이콘마다 실제로 보이는 부분을 기준 모양과 비교해요. 반투명한 가장자리도 계산에 포함해요.":"Each score compares the visible icon with its reference shape, including partially transparent edges.",
   "구름":"Cloud","원본에 맞춘 메뉴":"Adapt icons to logo","고정 아이콘 · 정밀":"Fixed icons · precise",
   "원본 SVG · 이동과 회전":"Original SVG · rigid motion",
   "원본의 곡선을 그대로 잘라 메뉴를 만들어요. 아이콘의 윤곽은 로고에 따라 달라져요.":"The pieces keep the original SVG curves. Each logo gives the icons a different outline.",

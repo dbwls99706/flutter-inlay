@@ -115,6 +115,13 @@ function paint(){
   // source itself. Rasterize that union once to avoid alpha seams.
   if(model.adaptive&&!state&&!isMoving&&pick<0&&!gap&&textureImage){
     cx.setTransform(scale,0,0,scale,0,0);cx.drawImage(textureImage,...model.rect)
+  }else if(model.adaptive&&state&&!isMoving&&pick<0&&!gap&&textureImage){
+    cx.setTransform(scale,0,0,scale,0,0);
+    if(model.stencil){
+      cx.save();cx.translate(poses[0][0],poses[0][1]);
+      stampMenuPiece(cx,model,textureImage,tiles[0]);cx.restore()
+    }
+    for(const l of menuLayers(model,textureImage))cx.drawImage(l.canvas,l.left,l.top,l.span,l.span)
   }else if(model.solid&&['fixed','scene','mono','amber','source'].includes(model.style))drawRigid(scale,pick);
   else for(let i=0;i<tiles.length;i++){
     const t=tiles[i],p=poses[i],size=(t[0]||1)*pitch;
@@ -244,6 +251,7 @@ function menuCount(){
   return model.adaptive?(document.documentElement.lang==='ko'?model.tiles.length+'개 영역':model.tiles.length+' regions'):pieceCount(model.tiles.length)
 }
 function mount(next){
+  cancelAnimationFrame(raf);
   if(typeof menuPanels!=='undefined')menuPanels.close(false);
   $('live').classList.remove('loading');
   halt();idx=0;elapsed=0;selected=-1;state=0;model=next;isMoving=false;cancelAnimationFrame(raf);
@@ -254,7 +262,7 @@ function mount(next){
   stage.classList.toggle('menuDemo',!!model.menu);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
     let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);if(!model.menu)b.title=model.buttons[j].label;
-    if(model.menu){y=model.height*.55;h=model.height*.68;w=Math.min(w,model.width*.26)}
+    if(model.menu&&!model.stencil){y=model.height*.55;h=model.height*.68;w=Math.min(w,model.width*.26)}
     Object.assign(b.style,{left:(x-w/2)*100/model.width+'%',top:(y-h/2)*100/model.height+'%',width:w*100/model.width+'%',height:h*100/model.height+'%'});
     b.onclick=()=>action(j);$('targetBtns').appendChild(b);
   });

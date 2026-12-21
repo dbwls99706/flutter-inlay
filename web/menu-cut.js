@@ -2,7 +2,7 @@
 // is only for hit testing and dragging, never a second cut at playback.
 async function cutMenu(art,targets,buttons,axis,ticket){
   const n=buttons.length,cols=axis==='row'?n:Math.min(n,3),rows=Math.ceil(n/cols);
-  const cw=840/cols,ch=326/rows,centers=[],geometryOut=[];
+  const cw=840/cols,ch=326/rows,centers=[],geometryOut=[],silhouettes=[];
   for(const [i,target] of targets.entries()){
     const row=Math.floor(i/cols),m=Math.min(cols,n-row*cols);
     const x=cw*(i%cols-(m-1)/2),y=ch*(row-(rows-1)/2);
@@ -10,6 +10,7 @@ async function cutMenu(art,targets,buttons,axis,ticket){
     const box=boundsOf(rings.flat());
     const k=Math.min(cw*.76/box.w,ch*.69/box.h,154/Math.sqrt(massOf(rings.flat())));
     centers.push([x,y]);
+    silhouettes.push(mapLoops(rings.flat(),([a,b])=>[(a-box.x)*k,(b-box.y)*k]));
     for(const g of rings)geometryOut.push(mapLoops(g,([u,v])=>[x+(u-box.x)*k,y+(v-box.y)*k]))
   }
   const box=boundsOf(geometryOut.flat());
@@ -33,6 +34,7 @@ async function cutMenu(art,targets,buttons,axis,ticket){
     const [x,y]=centers[slot];
     z[0]+=x-(x-box.x)*k;z[1]+=y-(y-box.y)*k;z[3]=slot
   }
-  return {...plan,flow:false,buttons,buttonsXY,original:plan.paths,traced:art.traced,
+  const references=silhouettes.map((r,i)=>mapLoops(r,([a,b])=>[480+centers[i][0]+k*a,235+centers[i][1]+k*b]));
+  return {...plan,references,flow:false,buttons,buttonsXY,original:plan.paths,traced:art.traced,
     surface:art.texture,texture:plan.shots[0].url,rect:plan.shots[0].rect,guides:null}
 }

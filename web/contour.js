@@ -23,16 +23,7 @@ function drawContour(i,t,p,pick){
   const lines=outlinePath(t,p),focus=pick===i;
   if(model.adaptive){
     if(!textureImage)return;
-    const [x,y,w,h]=model.rect;
-    const [u,v]=t[4][0];
-    cx.save();cx.beginPath();
-    for(const r of lines){
-      cx.moveTo(...r[0]);
-      for(let j=1;j<r.length;j++)cx.lineTo(...r[j]);
-      cx.closePath()
-    }
-    cx.clip();
-    cx.drawImage(textureImage,x-u,y-v,w,h);
+    cx.save();stampMenuPiece(cx,model,menuInk(textureImage),t);
     if(focus||model.gap){
       cx.lineWidth=focus?3:1.5;cx.strokeStyle=focus?'#baff34':model.bg;cx.stroke()
     }
@@ -56,4 +47,52 @@ function drawContour(i,t,p,pick){
   }
   cx.lineJoin='round';cx.lineWidth=model.gap?1.35:.36;
   cx.strokeStyle=model.gap?model.bg:cx.fillStyle;cx.stroke()
+}
+
+// Decode the source once per logo, including when playing a saved widget.
+// Clip every piece in its original local coordinates, even in the last frame.
+const menuInkCache=new WeakMap(),menuLayerCache=new WeakMap();
+function menuInk(image){
+  if(!menuInkCache.has(image)){
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(image.naturalWidth));
+    c.height=Math.max(1,Math.round(image.naturalHeight));
+    c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+    menuInkCache.set(image,c)
+  }
+  return menuInkCache.get(image)
+}
+function stampMenuPiece(ctx,m,image,t){
+  const [x,y,w,h]=m.rect,[u,v]=t[4][0];
+  ctx.beginPath();
+  for(const r of t[5][0]){
+    ctx.moveTo(...r[0]);
+    for(let j=1;j<r.length;j++)ctx.lineTo(...r[j]);
+    ctx.closePath()
+  }
+  ctx.clip('evenodd');
+  ctx.drawImage(image,x-u,y-v,w,h)
+}
+// At rest the regions have disjoint interiors. Add their fractional pixel
+// coverage on transparent layers so shared edges don't produce dark seams.
+function menuLayers(m,image){
+  if(menuLayerCache.has(image))return menuLayerCache.get(image);
+  const ink=menuInk(image);
+  const layers=m.buttonsXY.map(([x,y,w,h],i)=>{
+    const canvas=document.createElement('canvas'),size=768;
+    const span=Math.max(w,h),scale=size/span,left=x-span/2,top=y-span/2;
+    canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.globalCompositeOperation='lighter';
+    for(const t of m.tiles){
+      const [u,v,r,slot]=t[4][1];
+      if(slot!==i)continue;
+      const a=r*Math.PI/2,c=Math.cos(a)*scale,s=Math.sin(a)*scale;
+      ctx.save();ctx.setTransform(c,s,-s,c,(u-left)*scale,(v-top)*scale);
+      stampMenuPiece(ctx,m,ink,t);ctx.restore()
+    }
+    return {canvas,left,top,span}
+  });
+  menuLayerCache.set(image,layers);
+  return layers
 }

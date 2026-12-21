@@ -463,6 +463,11 @@ html:lang(en) .holdSet{display:grid}
   #menuCode pre{font-size:11px;padding:10px}
   #menuSamples img{height:32px}
 }
+
+#menuLayouts{margin-top:12px}
+#menuFits{margin-top:9px;padding:11px 13px;background:#f6f6f4;border-radius:10px;font-size:12px;color:#5a5b5c;margin-bottom:12px}
+#fitValues{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+#fitValues strong{display:block;margin-top:2px;font-size:15px;font-variant-numeric:tabular-nums;color:#202222}
 </style></head>
 <body><a class="skip" href="#workspace">편집기로 건너뛰기</a>
 <header><div class="bar">
@@ -567,13 +572,17 @@ html:lang(en) .holdSet{display:grid}
   <section id="widgets" hidden>
     <h2>버튼 편집</h2>
     <div id="types" class="choice"><button data-type="music">음악 플레이어</button><button data-type="nav">메뉴</button><button data-type="social">소셜 버튼</button><button data-type="custom">직접 만들기</button></div>
-    <p id="adaptiveNote" class="hint" hidden>원본 SVG를 11개 영역으로 나눠요. 각 영역은 모양을 유지한 채 이동하고 회전해요.</p><p id="help" class="hint"></p><div id="edit"></div>
+    <div id="adaptiveNote" hidden>
+      <div id="menuLayouts" class="choice"><button data-layout="menuCut">아이콘 오려내기</button><button data-layout="allMenu">전부 재조립</button></div>
+      <p id="cutInfo" class="hint"></p>
+      <div id="menuFits"><span>아이콘 일치율 · IoU</span><div id="fitValues"></div></div>
+    </div><p id="help" class="hint"></p><div id="edit"></div>
     <div id="custombar" hidden><button id="plus">＋ 버튼 추가</button><select id="axis" aria-label="배치"><option value="row">한 줄</option><option value="grid">최대 3열</option><option value="free">자유 배치</option></select></div>
     <label class="toggle" id="placeLabel" hidden><input type="checkbox" id="placing">미리보기에서 버튼 끌어 옮기기</label>
   </section>
 
 <section id="options"><h2><em>03</em>조각과 움직임</h2>
-    <div class="opts adjust"><label>조립 방식<select id="method"><option value="cut" selected>이동과 회전</option><option value="blend">자동 비교</option><option value="voronoi">Voronoi · 밀착</option><option value="joint">원본 고정 · 이전</option><option value="menuCut" hidden>원본에 맞춘 메뉴</option><option value="strictMenu" hidden>고정 아이콘 · 정밀</option><option value="fit">윤곽 맞춤</option><option value="rigid">고정 조각 · 이전</option><option value="grid">모자이크</option></select></label>
+    <div class="opts adjust"><label>조립 방식<select id="method"><option value="cut" selected>이동과 회전</option><option value="blend">자동 비교</option><option value="voronoi">Voronoi · 밀착</option><option value="joint">원본 고정 · 이전</option><option value="menuCut" hidden>원본에 맞춘 메뉴</option><option value="allMenu" hidden>전부 재조립</option><option value="strictMenu" hidden>고정 아이콘 · 정밀</option><option value="fit">윤곽 맞춤</option><option value="rigid">고정 조각 · 이전</option><option value="grid">모자이크</option></select></label>
     <label id="vopts">조각 상한<select id="limit"><option value="0">자동</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option><option value="6">6개</option><option value="8">8개</option><option value="10">10개</option><option value="12">12개</option><option value="16">16개</option><option value="20">20개</option></select></label>
     <label id="jointopts">일치율 목표<select id="goal"><option value=".90">90% · 간결</option><option value=".96" selected>96% · 균형</option><option value=".99">99% · 정밀</option></select></label>
     <label id="newopts"><span id="budgetName">조각 수</span><select id="budget"><option value="auto" selected>자동 · 정밀</option><option value="6">6개</option><option value="9">9개</option><option value="12">12개</option><option value="16">16개</option><option value="24">24개</option><option value="32">32개</option><option value="48">48개</option></select></label></div>
@@ -5072,16 +5081,7 @@ function drawContour(i,t,p,pick){
   const lines=outlinePath(t,p),focus=pick===i;
   if(model.adaptive){
     if(!textureImage)return;
-    const [x,y,w,h]=model.rect;
-    const [u,v]=t[4][0];
-    cx.save();cx.beginPath();
-    for(const r of lines){
-      cx.moveTo(...r[0]);
-      for(let j=1;j<r.length;j++)cx.lineTo(...r[j]);
-      cx.closePath()
-    }
-    cx.clip();
-    cx.drawImage(textureImage,x-u,y-v,w,h);
+    cx.save();stampMenuPiece(cx,model,menuInk(textureImage),t);
     if(focus||model.gap){
       cx.lineWidth=focus?3:1.5;cx.strokeStyle=focus?'#baff34':model.bg;cx.stroke()
     }
@@ -5105,6 +5105,54 @@ function drawContour(i,t,p,pick){
   }
   cx.lineJoin='round';cx.lineWidth=model.gap?1.35:.36;
   cx.strokeStyle=model.gap?model.bg:cx.fillStyle;cx.stroke()
+}
+
+// Decode the source once per logo, including when playing a saved widget.
+// Clip every piece in its original local coordinates, even in the last frame.
+const menuInkCache=new WeakMap(),menuLayerCache=new WeakMap();
+function menuInk(image){
+  if(!menuInkCache.has(image)){
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(image.naturalWidth));
+    c.height=Math.max(1,Math.round(image.naturalHeight));
+    c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+    menuInkCache.set(image,c)
+  }
+  return menuInkCache.get(image)
+}
+function stampMenuPiece(ctx,m,image,t){
+  const [x,y,w,h]=m.rect,[u,v]=t[4][0];
+  ctx.beginPath();
+  for(const r of t[5][0]){
+    ctx.moveTo(...r[0]);
+    for(let j=1;j<r.length;j++)ctx.lineTo(...r[j]);
+    ctx.closePath()
+  }
+  ctx.clip('evenodd');
+  ctx.drawImage(image,x-u,y-v,w,h)
+}
+// At rest the regions have disjoint interiors. Add their fractional pixel
+// coverage on transparent layers so shared edges don't produce dark seams.
+function menuLayers(m,image){
+  if(menuLayerCache.has(image))return menuLayerCache.get(image);
+  const ink=menuInk(image);
+  const layers=m.buttonsXY.map(([x,y,w,h],i)=>{
+    const canvas=document.createElement('canvas'),size=768;
+    const span=Math.max(w,h),scale=size/span,left=x-span/2,top=y-span/2;
+    canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.globalCompositeOperation='lighter';
+    for(const t of m.tiles){
+      const [u,v,r,slot]=t[4][1];
+      if(slot!==i)continue;
+      const a=r*Math.PI/2,c=Math.cos(a)*scale,s=Math.sin(a)*scale;
+      ctx.save();ctx.setTransform(c,s,-s,c,(u-left)*scale,(v-top)*scale);
+      stampMenuPiece(ctx,m,ink,t);ctx.restore()
+    }
+    return {canvas,left,top,span}
+  });
+  menuLayerCache.set(image,layers);
+  return layers
 }
 
 const $=id=>document.getElementById(id);
@@ -5224,6 +5272,13 @@ function paint(){
   // source itself. Rasterize that union once to avoid alpha seams.
   if(model.adaptive&&!state&&!isMoving&&pick<0&&!gap&&textureImage){
     cx.setTransform(scale,0,0,scale,0,0);cx.drawImage(textureImage,...model.rect)
+  }else if(model.adaptive&&state&&!isMoving&&pick<0&&!gap&&textureImage){
+    cx.setTransform(scale,0,0,scale,0,0);
+    if(model.stencil){
+      cx.save();cx.translate(poses[0][0],poses[0][1]);
+      stampMenuPiece(cx,model,textureImage,tiles[0]);cx.restore()
+    }
+    for(const l of menuLayers(model,textureImage))cx.drawImage(l.canvas,l.left,l.top,l.span,l.span)
   }else if(model.solid&&['fixed','scene','mono','amber','source'].includes(model.style))drawRigid(scale,pick);
   else for(let i=0;i<tiles.length;i++){
     const t=tiles[i],p=poses[i],size=(t[0]||1)*pitch;
@@ -5353,6 +5408,7 @@ function menuCount(){
   return model.adaptive?(document.documentElement.lang==='ko'?model.tiles.length+'개 영역':model.tiles.length+' regions'):pieceCount(model.tiles.length)
 }
 function mount(next){
+  cancelAnimationFrame(raf);
   if(typeof menuPanels!=='undefined')menuPanels.close(false);
   $('live').classList.remove('loading');
   halt();idx=0;elapsed=0;selected=-1;state=0;model=next;isMoving=false;cancelAnimationFrame(raf);
@@ -5363,7 +5419,7 @@ function mount(next){
   stage.classList.toggle('menuDemo',!!model.menu);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
     let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);if(!model.menu)b.title=model.buttons[j].label;
-    if(model.menu){y=model.height*.55;h=model.height*.68;w=Math.min(w,model.width*.26)}
+    if(model.menu&&!model.stencil){y=model.height*.55;h=model.height*.68;w=Math.min(w,model.width*.26)}
     Object.assign(b.style,{left:(x-w/2)*100/model.width+'%',top:(y-h/2)*100/model.height+'%',width:w*100/model.width+'%',height:h*100/model.height+'%'});
     b.onclick=()=>action(j);$('targetBtns').appendChild(b);
   });
@@ -14597,7 +14653,7 @@ function simplifyBoundary(pts,tol=.87){
 function traceGeometry(art){
   const a=art.texture,w=a.width,h=a.height,data=a.getContext('2d').getImageData(0,0,w,h).data;
   let peak=0;for(let j=3;j<data.length;j+=4)if(data[j]>peak)peak=data[j];
-  const cutoff=Math.max(1,peak*.46);
+  const cutoff=art.tolerance?1:Math.max(1,peak*.46);
   const live=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&data[4*(y*w+x)+3]>=cutoff;
   let sides=new Map(),stride=w+1;
   function link(i,j){if(!sides.has(i))sides.set(i,[]);sides.get(i).push(j)}
@@ -14616,7 +14672,8 @@ function traceGeometry(art){
       let a=sides.get(i);if(!a)break;let j=a.pop();if(!a.length)sides.delete(i);i=j
     }while(i!==origin);
     if(r.length>=3){
-      let clean=simplifyBoundary(r,art.ink?2.0:1.35);
+      let clean=simplifyBoundary(r,art.tolerance??(art.ink?2.0:1.35));
+      if(art.tolerance&&clean.length<3)clean=r;
       if(art.ink)for(let j=0;j<clean.length;j++){
         let a=clean[j],b=clean[(j+1)%clean.length];
         if(Math.abs(a.X-b.X)>9&&Math.abs(a.Y-b.Y)<=1)a.Y=b.Y=Math.round((a.Y+b.Y)*.5);
@@ -17545,7 +17602,12 @@ Object.assign(playerWords.en,{
   "조각 추적": "Track pieces"
 }
 ,{
-  "원본 SVG를 11개 영역으로 나눠요. 각 영역은 모양을 유지한 채 이동하고 회전해요.":"The menu uses 11 regions of your SVG. Each keeps its shape as it moves and rotates.",
+  "격자":"Grid","아이콘 오려내기":"Cut out icons","전부 재조립":"Use all pieces",
+  "아이콘 일치율 · IoU":"Icon match · IoU",
+  "로고에서 아이콘을 오려내요. 위에 남은 부분도 한 조각으로 세요.":"The icons come out of the logo. The frame above them counts as one moving region.",
+  "오려낼 공간이 부족해서 전체를 재조립했어요.":"The icons wouldn’t fit inside the logo, so the whole design went into the buttons.",
+  "모든 조각을 세 아이콘에 써요. 곡선 주변에 작은 틈이 남을 수 있어요.":"All the pieces go into the three icons. Curved edges can leave small gaps.",
+  "아이콘마다 실제로 보이는 부분을 기준 모양과 비교해요. 반투명한 가장자리도 계산에 포함해요.":"Each score compares the visible icon with its reference shape, including partially transparent edges.",
   "구름":"Cloud","원본에 맞춘 메뉴":"Adapt icons to logo","고정 아이콘 · 정밀":"Fixed icons · precise",
   "원본 SVG · 이동과 회전":"Original SVG · rigid motion",
   "원본의 곡선을 그대로 잘라 메뉴를 만들어요. 아이콘의 윤곽은 로고에 따라 달라져요.":"The pieces keep the original SVG curves. Each logo gives the icons a different outline.",
@@ -17763,7 +17825,7 @@ languageButton.onclick=()=>{
 // is only for hit testing and dragging, never a second cut at playback.
 async function cutMenu(art,targets,buttons,axis,ticket){
   const n=buttons.length,cols=axis==='row'?n:Math.min(n,3),rows=Math.ceil(n/cols);
-  const cw=840/cols,ch=326/rows,centers=[],geometryOut=[];
+  const cw=840/cols,ch=326/rows,centers=[],geometryOut=[],silhouettes=[];
   for(const [i,target] of targets.entries()){
     const row=Math.floor(i/cols),m=Math.min(cols,n-row*cols);
     const x=cw*(i%cols-(m-1)/2),y=ch*(row-(rows-1)/2);
@@ -17771,6 +17833,7 @@ async function cutMenu(art,targets,buttons,axis,ticket){
     const box=boundsOf(rings.flat());
     const k=Math.min(cw*.76/box.w,ch*.69/box.h,154/Math.sqrt(massOf(rings.flat())));
     centers.push([x,y]);
+    silhouettes.push(mapLoops(rings.flat(),([a,b])=>[(a-box.x)*k,(b-box.y)*k]));
     for(const g of rings)geometryOut.push(mapLoops(g,([u,v])=>[x+(u-box.x)*k,y+(v-box.y)*k]))
   }
   const box=boundsOf(geometryOut.flat());
@@ -17794,320 +17857,19 @@ async function cutMenu(art,targets,buttons,axis,ticket){
     const [x,y]=centers[slot];
     z[0]+=x-(x-box.x)*k;z[1]+=y-(y-box.y)*k;z[3]=slot
   }
-  return {...plan,flow:false,buttons,buttonsXY,original:plan.paths,traced:art.traced,
+  const references=silhouettes.map((r,i)=>mapLoops(r,([a,b])=>[480+centers[i][0]+k*a,235+centers[i][1]+k*b]));
+  return {...plan,references,flow:false,buttons,buttonsXY,original:plan.paths,traced:art.traced,
     surface:art.texture,texture:plan.shots[0].url,rect:plan.shots[0].rect,guides:null}
 }
 
 // A cut is a vector window into the same immutable SVG in both poses.
-// Only the layout search uses alpha samples. The artwork is never traced.
-const curvePlans=new WeakMap();
-function artFrame(doc,box){
-  // Tighten the search frame for ordinary filled paths. The convex hull
-  // property encloses every Bezier, including extrema between sample points.
-  const [x,y,w,h]=box,points=[];
-  const full=[x,y,w,h];
-  const nodes=[...doc.querySelectorAll('*')];
-  // normalizeSvg sets the root's display size. Other CSS can extend ink
-  // outside the control hull, so retain the entire viewport in that case.
-  function unsafeStyle(n){
-    if(!n.hasAttribute('style'))return false;
-    if(n!==doc.documentElement)return true;
-    return n.getAttribute('style').split(';').some(s=>s.trim()&&!/^\s*(width|height)\s*:/i.test(s))
-  }
-  if(nodes.some(n=>!['svg','path','g','title','desc','circle','ellipse','rect'].includes(n.localName)||
-    unsafeStyle(n)||['stroke','transform','filter','class','marker-start','marker-end'].some(a=>n.hasAttribute(a))))return full;
-  function hull(p,n){
-    if(!n){points.push(...p);return}
-    let a=[],b=[];
-    while(p.length){
-      a.push(p[0]);b.push(p.at(-1));p=p.slice(1).map((q,i)=>midpoint(q,p[i]))
-    }
-    hull(a,n-1);hull(b.reverse(),n-1)
-  }
-  for(const node of nodes){
-    const v=k=>Number(node.getAttribute(k)||0);
-    if(['circle','ellipse','rect'].includes(node.localName)&&
-      ['r','rx','ry','x','y','width','height','cx','cy'].some(a=>node.hasAttribute(a)&&!Number.isFinite(v(a))))return full;
-    if(node.localName==='path'){
-      const path=SvgPath(node.getAttribute('d')||'').abs().unshort();
-      let ok=!path.err;
-      path.iterate(([type,a,b,c,d,e,f],i,u,v)=>{
-        if(type==='C')hull([[u,v],[a,b],[c,d],[e,f]],4);
-        else if(type==='Q')hull([[u,v],[a,b],[c,d]],4);
-        else if(type==='M'||type==='L')points.push([a,b]);
-        else if(type==='H')points.push([a,v]);
-        else if(type==='V')points.push([u,a]);
-        else if(type!=='Z')ok=false
-      });
-      if(!ok)return full
-    }else if(node.localName==='circle'||node.localName==='ellipse'){
-      const a=v('cx'),b=v('cy'),rx=v('r')||v('rx'),ry=v('r')||v('ry');
-      points.push([a-rx,b-ry],[a+rx,b+ry])
-    }else if(node.localName==='rect')points.push([v('x'),v('y')],[v('x')+v('width'),v('y')+v('height')])
-  }
-  if(!points.length)return full;
-  const b=boundsOf([points]),l=Math.max(b.l,x),t=Math.max(b.t,y),r=Math.min(b.r,x+w),d=Math.min(b.b,y+h);
-  return Number.isFinite(l+t+r+d)&&r>l&&d>t?[l,t,r-l,d-t]:full
-}
-async function findMenuRects(im,frame,W,H,ticket){
-  const n=160,stride=n+1,plan=document.createElement('canvas');
-  plan.width=plan.height=n;
-  const ctx=plan.getContext('2d');
-  ctx.drawImage(im,frame[0]*n/W,frame[1]*n/H,frame[2]*n/W,frame[3]*n/H);
-  const pixels=ctx.getImageData(0,0,n,n).data,sum=new Float64Array(stride**2);
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    const i=(y+1)*stride+x+1;
-    sum[i]=sum[i-1]+sum[i-stride]-sum[i-stride-1]+pixels[(y*n+x)*4+3]/255
-  }
-  function mass(x,y,r,b){
-    return sum[b*stride+r]-sum[y*stride+r]-sum[b*stride+x]+sum[y*stride+x]
-  }
-  // The Euler characteristic of a 4-connected pixel union is
-  // pixels - shared edges + filled 2x2 blocks. Summed tables let us reject
-  // cuts that leave several detached islands without tracing the SVG.
-  const tables=Array.from({length:4},()=>new Int32Array(stride**2));
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    const k=y*n+x,at=i=>Number(pixels[i*4+3]>32);
-    const a=at(k),b=a*at(k-1),c=a*at(k-n),d=b*c*at(k-n-1);
-    const i=(y+1)*stride+x+1;
-    for(const [j,v] of [a,b,c,d].entries()){
-      const t=tables[j];t[i]=t[i-1]+t[i-stride]-t[i-stride-1]+v
-    }
-  }
-  function count(i,x,y,r,b){
-    const s=tables[i];
-    return s[b*stride+r]-s[y*stride+r]-s[b*stride+x]+s[y*stride+x]
-  }
-  function splitPenalty(x,y,r,b){
-    const chi=count(0,x,y,r,b)-count(1,x+1,y,r,b)-count(2,x,y+1,r,b)+count(3,x+1,y+1,r,b);
-    return 12*Math.max(0,chi-1)
-  }
-  const total=sum.at(-1),u=Math.sqrt(W*H*total/(n*n*10.8)),sq=x=>x*x;
-  if(total<5)throw Error('표시할 도형이 없어요.');
-  let seed=18133;
-  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const weights=[1,1,1,1,3.1,1.12,.69,1.12,.69];
-  // Each tree has eight full cuts. Score the four grid cells, the play
-  // rectangle and the two long/short pairs forming the code brackets.
-  const leaves=[];
-  function score(q,x=0,y=0,r=n,b=n){
-    if(r<=x||b<=y)return 1e6;
-    if(q.a){
-      if(q.axis){
-        const at=y+Math.round((b-y)*q.ratio);
-        return score(q.a,x,y,r,at)+score(q.b,x,at,r,b)
-      }
-      const at=x+Math.round((r-x)*q.ratio);
-      return score(q.a,x,y,at,b)+score(q.b,at,y,r,b)
-    }
-    const id=q.id,px=r-x,py=b-y,ink=mass(x,y,r,b),fill=ink/(px*py);
-    const w=px*W/n/u,h=py*H/n/u,a=Math.max(w,h),d=Math.min(w,h);
-    leaves[id]={x:x*W/n,y:y*H/n,w:w*u,h:h*u,fill};
-    if(ink<total*.012)return 1e4;
-    const err=sq((ink*10.8/total-weights[id])/weights[id]);
-    const loss=splitPenalty(x,y,r,b);
-    if(id===4)return loss+9*err+4*sq(a/d-1.97)+90*sq(1-fill)+230*(1-fill);
-    const f=(i,j,k,l)=>{
-      const x0=x+Math.floor(px*i),x1=x+Math.ceil(px*k),y0=y+Math.floor(py*j),y1=y+Math.ceil(py*l);
-      return mass(x0,y0,x1,y1)/((x1-x0)*(y1-y0))
-    };
-    if(id<4){
-      const near=Math.max(f(0,0,.4,.4),f(.6,.6,1,1),f(0,.6,.4,1),f(.6,0,1,.4));
-      return loss+5*err+3*sq(a-d)+5*sq(1-fill)+2*sq(1-f(.25,.25,.75,.75))+4*sq(1-near)
-    }
-    const joint=w>h?Math.max(f(0,0,.25,1),f(.75,0,1,1)):Math.max(f(0,0,1,.25),f(0,.75,1,1));
-    return loss+4*err+4*sq(a-(id%2?1.82:1.16))+13*sq(d-.66)+28*sq(1-fill)+9*(1-fill)+18*sq(1-joint)
-  }
-  function gen(ids,w,h){
-    if(ids.length===1)return {id:ids[0]};
-    const j=1+Math.floor(rnd()*(ids.length-1)),a=ids.slice(0,j),b=ids.slice(j);
-    const weight=l=>l.reduce((s,k)=>s+weights[k],0);
-    const ratio=weight(a)/weight(ids),axis=rnd()<h*h/(w*w+h*h);
-    return {axis,ratio,a:gen(a,axis?w:w*ratio,axis?h*ratio:h),b:gen(b,axis?w:w*(1-ratio),axis?h*(1-ratio):h)}
-  }
-  const best=[];
-  let frameTime=performance.now();
-  for(let i=0;i<3000;i++){
-    const ids=[0,1,2,3,4,5,6,7,8];
-    for(let k=8;k;k--){const j=Math.floor(rnd()*(k+1));[ids[j],ids[k]]=[ids[k],ids[j]]}
-    const q=gen(ids,W,H),s=score(q);
-    if(best.length<36||s<best.at(-1).s){
-      best.push({q,s});best.sort((a,b)=>a.s-b.s);if(best.length>36)best.pop()
-    }
-  }
-  // Perturb one cut or swap two roles at a time, keeping the best
-  // feasible tree across restarts. Only nine windows are scored per step.
-  let winner=Infinity,solution;
-  const options=[];
-  for(const v of best){
-    if(performance.now()-frameTime>10){
-      await new Promise(resolve=>setTimeout(resolve,0));
-      if(ticket!==sequence)throw Error('이전 계산 중단');
-      frameTime=performance.now()
-    }
-    const cuts=[],ends=[];v.s=Infinity;
-    const opt={s:Infinity};options.push(opt);
-    function visit(q){if(q.a){cuts.push(q);visit(q.a);visit(q.b)}else ends.push(q)}
-    visit(v.q);
-    for(let j=0;j<2300;j++){
-      const pick=rnd(),q=cuts[Math.floor(rnd()*8)],a=ends[Math.floor(rnd()*9)],b=ends[Math.floor(rnd()*9)];
-      const base=q.ratio,axis=q.axis,first=a.id,last=b.id;
-      const temp=1-j/2300;
-      if(pick<.16){a.id=last;b.id=first}
-      else if(pick<.205)q.axis=!axis;
-      else q.ratio=Math.min(.94,Math.max(.06,base+(rnd()-.5)*(.055+temp*.245)));
-      let s=score(v.q);
-      const length=p=>Math.max(p.w,p.h)/u,depth=p=>Math.min(p.w,p.h)/u;
-      for(const j of [5,7]){
-        const a=leaves[j],b=leaves[j+1];
-        s+=4*sq(length(a)-depth(a)-length(b))+4*sq(depth(a)-depth(b))
-      }
-      s+=4*sq(length(leaves[5])-length(leaves[7]))+3*sq(depth(leaves[5])-depth(leaves[7]));
-      if(s<opt.s){opt.s=s;opt.items=leaves.slice()}
-      if(s<v.s||rnd()<Math.exp((v.s-s)/(.007+temp*temp*3.5)))v.s=s;
-      else {q.axis=axis;q.ratio=base;a.id=first;b.id=last}
-    }
-  }
-  // Keep the best minima from independent searches. Check fragile necks
-  // again at four times the planning resolution before choosing a layout.
-  const L=4*n;
-  plan.width=plan.height=L;
-  ctx.drawImage(im,frame[0]*L/W,frame[1]*L/H,frame[2]*L/W,frame[3]*L/H);
-  const alpha=ctx.getImageData(0,0,L,L).data;
-  const queue=new Int32Array(L*L),seen=new Int32Array(L*L);
-  let generation=0;
-  function topology(p){
-    const x=Math.round(p.x*L/W),y=Math.round(p.y*L/H),r=Math.round((p.x+p.w)*L/W),b=Math.round((p.y+p.h)*L/H);
-    let count=0;
-    generation++;
-    function flood(i){
-      let size=0;
-      const add=j=>{
-        if(seen[j]!==generation&&alpha[j*4+3]>65){
-          seen[j]=generation;queue[size++]=j
-        }
-      };
-      add(i);
-      for(let j=0;j<size;j++){
-        const k=queue[j],cx=k%L;
-        if(cx>x)add(k-1);if(cx<r-1)add(k+1);
-        if(k>=(y+1)*L)add(k-L);if(k<(b-1)*L)add(k+L)
-      }
-      return size
-    }
-    for(let v=y;v<b;v++)for(let i=v*L+x;i<v*L+r;i++){
-      if(alpha[i*4+3]>65&&seen[i]!==generation&&flood(i)>2)count++;
-    }
-    return Math.abs(1-count)
-  }
-  for(const row of options.sort((a,b)=>a.s-b.s)){
-    if(!row.items||row.s>9999)break;
-    if(performance.now()-frameTime>12){
-      await new Promise(resolve=>setTimeout(resolve,0));
-      if(ticket!==sequence)throw Error('이전 계산 중단');
-      frameTime=performance.now()
-    }
-    if(row.s>=winner)break;
-    let s=row.s+150*(1-row.items[4].fill);
-    for(const p of row.items){
-      s+=25*topology(p);
-      if(s>=winner)break
-    }
-    if(s<winner){winner=s;solution=row.items}
-  }
-  if(winner>9999)throw Error('도형이 너무 가늘어요. 선을 굵게 하거나 모자이크 방식을 사용하세요.');
-  leaves.splice(0,9,...solution);
-  // Prefer the fullest corner where the four cells face one another.
-  for(const p of leaves){
-    const x=Math.round(p.x*n/W),y=Math.round(p.y*n/H),r=Math.round((p.x+p.w)*n/W),b=Math.round((p.y+p.h)*n/H);
-    const mx=(x+r)>>1,my=(y+b)>>1;
-    p.ink=[mass(x,y,mx,my),mass(mx,y,r,my),mass(mx,my,r,b),mass(x,my,mx,b)]
-  }
-  return {leaves,u}
-}
-
-// Every destination below is specified by a rotation and a translation.
-// In particular, the two code elbows occupy disjoint rectangular strips.
-function placeMenuRects({leaves,u},W,H){
-  const list=[],slots=[[],[],[]],rect=(w,h)=>[[0,0],[w,0],[w,h],[0,h]];
-  function add(slot,p,ring,x,y,q,angle=0){
-    const center=poly=>poly.reduce(([x,y],[a,b])=>[x+a/poly.length,y+b/poly.length],[0,0]);
-    if(areaOf(ring)<0)ring.reverse();
-    const [a,b]=center(ring),offset=mapLoops([ring],([l,t])=>[l-a,t-b])[0];
-    const [cx,cy]=turn([x,y],angle);
-    const k={slot,offset,src:[p.x+a,p.y+b],dst:[cx,cy],rot:q+angle};
-    slots[slot].push(k);list.push(k)
-  }
-  for(let i=0;i<4;i++){
-    const p=leaves[i],best=p.ink.indexOf(Math.max(...p.ink));
-    const quarter=(i+2-best+4)%4;
-    const [w,h]=quarter%2?[p.h,p.w]:[p.w,p.h];
-    add(0,p,rect(p.w,p.h),(i===0||i===3?-1:1)*(w/2+.115*u),(i<2?-1:1)*(h/2+.115*u),quarter*Math.PI/2)
-  }
-  // A rectangle becomes a triangle. Swing its two right corners through
-  // 180 degrees about the quarter points of the right edge.
-  const p=leaves[4],side=p.w>p.h,w=side?p.h:p.w,h=side?p.w:p.h;
-  function flap(r,mid){
-    const src=side?r.map(([x,y])=>[y,w-x]):r;
-    let x=0,y=0;
-    for(const [a,b] of r){x+=a/r.length;y+=b/r.length}
-    add(1,p,src,mid?2*w-x:x,mid?2*mid-y:y,(side?Math.PI/2:0)+(mid?Math.PI:0))
-  }
-  flap([[0,0],[w,h/4],[w,h*.75],[0,h]],0);
-  flap([[0,0],[w,0],[w,h/4]],h/4);
-  flap([[0,h],[w,h],[w,h*.75]],h*.75);
-  const pair=[];
-  for(let j=0;j<2;j++){
-    const a=leaves[5+j*2],b=leaves[6+j*2],angle=-Math.PI/4+j*Math.PI;
-    const long=Math.max(a.w,a.h),t=Math.min(a.w,a.h),short=Math.max(b.w,b.h),s=Math.min(b.w,b.h);
-    const orient=(p,tall)=>{
-      const q=Number((p.h>p.w)!==tall);
-      const start=tall?(q?p.ink[0]+p.ink[3]:p.ink[0]+p.ink[1]):(q?p.ink[2]+p.ink[3]:p.ink[0]+p.ink[3]);
-      const reverse=start<p.ink.reduce((s,v)=>s+v,0)/2;
-      return (q+(reverse?2:0))*Math.PI/2
-    };
-    add(2,a,rect(a.w,a.h),long/2,t/2,orient(a,false),angle);
-    add(2,b,rect(b.w,b.h),s/2,t+short/2,orient(b,true),angle);
-    pair.push(slots[2].slice(-2))
-  }
-  const bounds=items=>boundsOf(items.map(k=>k.offset.map(v=>{
-    const [x,y]=turn(v,k.rot);return [k.dst[0]+x,k.dst[1]+y]
-  })));
-  for(const [j,items] of pair.entries()){
-    const box=bounds(items);
-    for(const k of items){
-      k.dst[0]+=(j?.25*u-box.l:-.25*u-box.r);k.dst[1]-=box.y
-    }
-  }
-  const boxes=slots.map(bounds);
-  const scale=Math.min(352/H,605/W,...boxes.map(b=>Math.min(222/b.w,216/b.h)));
-  const tiles=list.map(({slot,src,dst,rot,offset})=>{
-    const origin=[480+(src[0]-W/2)*scale,235+(src[1]-H/2)*scale,0,0];
-    const end=[480+(slot-1)*280+(dst[0]-boxes[slot].x)*scale,229+(dst[1]-boxes[slot].y)*scale,rot*2/Math.PI,slot];
-    return [1,0,0,0,[origin,end],[mapLoops([offset],([x,y])=>[x*scale,y*scale])]]
-  });
-  return {tiles,scale}
-}
-// A tiling of the source frame also partitions every subset of that frame,
-// including curves, holes, gradients and translucent regions. Check the
-// transformed windows, not a raster approximation of the user's outline.
-function checkMenuWindows(tiles,width,height){
-  const x=480-width/2,y=235-height/2;
-  const box=[[x,y],[x+width,y],[x+width,y+height],[x,y+height]];
-  const parts=tiles.map(t=>({g:t[5][0],moves:t[4].map(([a,b,r])=>[a,b,r*Math.PI/2])}));
-  const src=exMetric(parts,{area:width*height,rings:[box]},0);
-  const dst=exMetric(parts,{area:width*height,rings:[]},1);
-  const overflow=parts.some(p=>placeLoops(p.g,p.moves[1]).flat().some(([a,b])=>a<0||b<0||a>960||b>470));
-  if(overflow||![src.miss,src.spill,src.overlap,dst.overlap].every(x=>x<1e-7))
-    throw Error('조각의 면적 오차가 커서 정밀 조립을 중단했어요.');
-  return {width,height,miss:src.miss,spill:src.spill,sourceOverlap:src.overlap,menuOverlap:dst.overlap}
-}
-async function adaptiveMenu(art,buttons,ticket){
+// Alpha and contour proxies guide the search. The ink is always the SVG.
+const stencilPlans=new WeakMap(),fullPlans=new WeakMap();
+async function adaptiveMenu(art,buttons,ticket,targets,all){
+  const curvePlans=all?fullPlans:stencilPlans;
   if(curvePlans.has(art))return {...curvePlans.get(art),buttons};
   const doc=new DOMParser().parseFromString(art.safe,'image/svg+xml'),root=doc.documentElement;
   const box=root.getAttribute('viewBox').trim().split(/[\s,]+/).map(Number);
-  const [l,t,w,h]=artFrame(doc,box),k=200/Math.max(w,h),W=w*k,H=h*k;
-  const frame=[(box[0]-l)*k,(box[1]-t)*k,box[2]*k,box[3]*k];
   const z=1200/Math.max(box[2],box[3]);
   for(const [i,key] of ['width','height'].entries()){
     const size=z*box[2+i];
@@ -18121,13 +17883,330 @@ async function adaptiveMenu(art,buttons,ticket){
   const texture='data:image/svg+xml;base64,'+btoa(data);
   const im=new Image();
   await new Promise((ok,fail)=>{im.onload=ok;im.onerror=()=>fail(Error('SVG 문법을 확인해 주세요.'));im.src=texture});
-  const {tiles,scale}=placeMenuRects(await findMenuRects(im,frame,W,H,ticket),W,H);
-  const rect=[480+(frame[0]-W/2)*scale,235+(frame[1]-H/2)*scale,frame[2]*scale,frame[3]*scale];
-  const windows=checkMenuWindows(tiles,scale*W,scale*H);
-  const result={tiles,windows,adaptive:true,rigid:true,outline:true,width:960,height:470,pitch:14,surface:im,texture,rect,
-    buttonsXY:[200,480,760].map(x=>[x,229,252,294])};
-  curvePlans.set(art,result);
+  const stencil=!all&&stencilMenu(im,texture);
+  if(stencil){curvePlans.set(art,stencil);return {...stencil,buttons}}
+  if(fullPlans.has(art))return {...fullPlans.get(art),buttons};
+  const cover=chooseMenuCover(doc,box,menuInk(im));
+  if(ticket!==sequence)throw Error('이전 계산 중단');
+  const b=boundsOf(cover.rings);
+  // Center on the same integer lattice used by cutIslands.
+  const x=Math.round(b.x*S)/S,y=Math.round(b.y*S)/S;
+  const geometry=groupsOf(mapLoops(cover.rings,([u,v])=>[u-x,v-y]));
+  const plan=await cutMenu({...art,geometry,nominal:false},targets,buttons,'row',ticket);
+  const s=plan.rect[2]/b.w;
+  const rect=[480-x*s,235-y*s,cover.w*s,cover.h*s];
+  const result={tiles:plan.tiles,adaptive:true,rigid:true,outline:true,width:960,height:470,pitch:14,surface:im,texture,rect,
+    windows:plan.metrics,buttonsXY:plan.buttonsXY};
+  result.fit=menuLayers(result,im).map((l,i)=>menuSimilarity(l,plan.references[i]));
+  fullPlans.set(art,result);
   return {...result,buttons}
+}
+// Compare the rendered artwork against independent icon paths. Transparent
+// holes count as missing ink even if their enclosing polygons tile perfectly.
+function menuSimilarity({canvas,left,top,span},reference){
+  const size=canvas.width,k=size/span,mask=document.createElement('canvas');
+  mask.width=mask.height=size;
+  const ctx=mask.getContext('2d',{willReadFrequently:true});
+  ctx.setTransform(k,0,0,k,-left*k,-top*k);
+  ctx.beginPath();
+  for(const ring of reference){
+    ctx.moveTo(...ring[0]);
+    for(const p of ring.slice(1))ctx.lineTo(...p);
+    ctx.closePath()
+  }
+  ctx.fill();
+  const a=ctx.getImageData(0,0,size,size).data,b=canvas.getContext('2d').getImageData(0,0,size,size).data;
+  let intersection=0,union=0;
+  for(let i=3;i<a.length;i+=4){
+    intersection+=Math.min(a[i],b[i]);union+=Math.max(a[i],b[i])
+  }
+  return union?100*intersection/union:0
+}
+
+// Cut a tight enclosing polygon, but carry the SVG itself as the ink.
+// The area between the enclosure and the artwork remains transparent.
+// For straight sides the envelope and the artwork coincide.
+function menuEnvelope(doc,box,tolerance){
+  const [x,y,w,h]=box,k=1000/Math.max(w,h),root=doc.documentElement;
+  const fix=p=>[(p[0]-x)*k,(p[1]-y)*k];
+  const paths=[];
+  let curved=false,valid=true,size=0;
+  for(const node of doc.querySelectorAll('*')){
+    if(['title','desc','metadata'].includes(node.localName))continue;
+    if(!['svg','g','path','polygon','rect','circle','ellipse'].includes(node.localName)||
+      ['stroke','transform','mask','filter','clip-path','opacity','fill-opacity','class','display','visibility'].some(key=>node.hasAttribute(key))||
+      node!==root&&node.hasAttribute('style')||node.getAttribute('fill')==='none')return;
+    if(['svg','g'].includes(node.localName))continue;
+    const v=a=>Number(node.getAttribute(a)||0);
+    let d=node.getAttribute('d');
+    if(node.localName==='rect'){
+      if(v('rx')||v('ry'))return;
+      d='M'+v('x')+' '+v('y')+'h'+v('width')+'v'+v('height')+'h'+(-v('width'))+'Z'
+    }
+    if(node.localName==='polygon')d='M'+node.getAttribute('points')+'Z';
+    if(['circle','ellipse'].includes(node.localName)){
+      const a=v('cx'),b=v('cy'),r=v('r')||v('rx'),s=v('r')||v('ry');
+      if(!Number.isFinite(a+b+r+s)||!r||!s)return;
+      d='M'+(a-r)+' '+b+'a'+r+' '+s+' 0 1 0 '+2*r+' 0a'+r+' '+s+' 0 1 0 '+(-2*r)+' 0'
+    }
+    if(!d)return;
+    const path=SvgPath(d).abs().unshort(),rings=[],hulls=[];
+    if(path.segments.length>3000)return;
+    if(path.err)return;
+    let r;
+    function curve(p,depth=0){
+      if(r.length>1500){valid=false;return}
+      curved=true;
+      const a=p[0],b=p.at(-1),len=vd(a,b);
+      const error=len?Math.max(...p.map(z=>Math.abs(exArea([a,b,z]))*2/len)):Infinity;
+      if(depth<10&&error>tolerance){
+        const left=[],right=[];
+        while(p.length){
+          left.push(p[0]);right.push(p.at(-1));p=p.slice(1).map((q,j)=>midpoint(q,p[j]))
+        }
+        curve(left,depth+1);curve(right.reverse(),depth+1);return
+      }
+      // Use the intersection of the end tangents when it contains all
+      // controls. Adjacent tangents then share one edge after union.
+      const u=p[1],v=p.at(-2),da=exArea([a,u,b]),db=exArea([a,u,v]);
+      let cap=solidHull(p.slice());
+      if(Math.abs(da-db)>1e-12){
+        const tip=vmix(b,v,da/(da-db));
+        if(vd(tip,a)<len*1.5&&vd(tip,b)<len*1.5&&
+           Math.abs(exArea([a,tip,b]))>1e-10&&p.every(q=>containsTriangle(q,a,tip,b)))cap=solidHull([a,tip,b])
+      }
+      if(cap.length>=3)hulls.push(cap);
+      r.push(b)
+    }
+    function containsTriangle(q,a,b,c){
+      const s=Math.sign(exArea([a,b,c]));
+      return s*exArea([a,b,q])>=-1e-8&&s*exArea([b,c,q])>=-1e-8&&s*exArea([c,a,q])>=-1e-8
+    }
+    path.iterate(([cmd,a,b,c,d,e,f,g],j,u,v)=>{
+      if(!valid)return;
+      if(r?.length>1500){valid=false;return}
+      const start=fix([u,v]);
+      if(cmd==='M'){r=[fix([a,b])];rings.push(r)}
+      else if(cmd==='L')r.push(fix([a,b]));
+      else if(cmd==='H')r.push(fix([a,v]));
+      else if(cmd==='V')r.push(fix([u,a]));
+      else if(cmd==='C')curve([start,fix([a,b]),fix([c,d]),fix([e,f])]);
+      else if(cmd==='Q')curve([start,fix([a,b]),fix([c,d])]);
+      else if(cmd==='A'){
+        const dest=fix([f,g]),rx=Math.abs(a*k),ry=Math.abs(b*k);
+        if(!rx||!ry){r.push(dest);return}
+        if(vd(start,dest)<1e-10)return;
+        curved=true;
+        const angle=c*Math.PI/180;
+        const [dx,dy]=turn([(start[0]-dest[0])/2,(start[1]-dest[1])/2],-angle);
+        const scale=Math.max(1,Math.hypot(dx/rx,dy/ry)),ax=rx*scale,ay=ry*scale;
+        const X=dx/ax,Y=dy/ay;
+        const z=(d===e?-1:1)*Math.sqrt(Math.max(0,1/(X*X+Y*Y)-1));
+        const center=plus(midpoint(start,dest),turn([ax*Y*z,-ay*X*z],angle));
+        const t0=Math.atan2(Y+X*z,X-Y*z);
+        let delta=Math.atan2(-Y+X*z,-X-Y*z)-t0;
+        if(e&&delta<0)delta+=2*Math.PI;
+        if(!e&&delta>0)delta-=2*Math.PI;
+        const n=Math.min(256,Math.max(1,Math.ceil(Math.abs(delta)/Math.min(1,Math.sqrt(6*tolerance/Math.max(ax,ay))))));
+        const at=(t,q=1)=>plus(center,turn([ax*Math.cos(t)*q,ay*Math.sin(t)*q],angle));
+        for(let m=1;m<=n;m++){
+          const b=m===n?dest:at(t0+delta*m/n),tip=at(t0+delta*(m-.5)/n,1/Math.cos(delta/(2*n)));
+          hulls.push(solidHull([r.at(-1),tip,b]));r.push(b)
+        }
+      }else if(cmd!=='Z')valid=false
+    });
+    size+=rings.flat().length;
+    if(!valid||size>1500)return;
+    const winding=node.closest('[fill-rule]')?.getAttribute('fill-rule');
+    const chords=booleanCut(rings,[],1,winding==='evenodd');
+    paths.push(...chords,...hulls)
+  }
+  if(!paths.length)return;
+  const frame=[[[0,0],[w*k,0],[w*k,h*k],[0,h*k]]];
+  const union=booleanCut(paths,frame,0).map(r=>xy(CL.Clipper.CleanPolygon(ij(r),1.8))).filter(r=>r.length>2);
+  return {rings:union,curved,w:w*k,h:h*k}
+}
+
+// For masks, transforms and strokes, use the browser's composited alpha.
+// Offset by the simplifier's error bound, then check the result against
+// the unsimplified source. The traced pixels never replace the artwork.
+function expandedMenu(rings,amount){
+  const offset=new CL.ClipperOffset(3,.1*S),out=[];
+  offset.AddPaths(rings.map(ij),CL.JoinType.jtMiter,CL.EndType.etClosedPolygon);
+  offset.Execute(out,amount*S);
+  return out.map(xy)
+}
+function chooseMenuCover(doc,box,ink){
+  const w=ink.width,h=ink.height,k=1000/Math.max(...box.slice(2)),W=k*box[2],H=k*box[3];
+  const pixels=ink.getContext('2d').getImageData(0,0,w,h).data;
+  function encloses(rings,margin){
+    const scaled=mapLoops(rings,([x,y])=>[x*w/W,y*h/H]);
+    const mask=margin?expandedMenu(scaled,margin):scaled;
+    for(let y=0;y<h;y++){
+      const xs=scanSpans(mask,y+.5);
+      for(let x=0,i=0;x<w;x++){
+        if(!pixels[(y*w+x)*4+3])continue;
+        while(i<xs.length&&xs[i]<x+.5)i++;
+        if(!(i%2))return false
+      }
+    }
+    return true
+  }
+  // Prefer the coarsest enclosure within the area budget. Measure the
+  // budget against a much finer outline, independently of SVG opacity.
+  const fine=menuEnvelope(doc,box,.12);
+  if(fine?.rings.length){
+    let chosen=fine;
+    if(fine.curved){
+      const area=massOf(fine.rings);
+      for(const t of [24,16,12,9,7,5,4,3,2,1,.5]){
+        const trial=menuEnvelope(doc,box,t);
+        if(!trial?.rings.length)continue;
+        chosen=trial;
+        if(massOf(trial.rings)<=area*1.0035||trial.rings.flat().length>=124)break
+      }
+    }
+    if(encloses(chosen.rings,1.5))return chosen
+  }
+  const tolerance=2;
+  const traced=traceGeometry({texture:ink,tolerance}).flat();
+  for(const margin of [tolerance+.25,2*tolerance+1]){
+    const rings=booleanCut(mapLoops(expandedMenu(traced,margin),([x,y])=>[x*W/w,y*H/h]),
+      [[[0,0],[W,0],[W,H],[0,H]]],0);
+    if(rings.length&&encloses(rings,0))return {rings,w:W,h:H}
+  }
+  throw Error('윤곽을 추출할 수 없어요.')
+}
+
+// Cut glyphs out of opaque regions. The material outside all cuts travels
+// as the negative of the drawing. No replacement ink in either pose.
+function menuGlyphs(){
+  const squares=[];
+  for(const x of [-.5,.06])for(const y of [-.5,.06]){
+    const r=[];
+    for(const [a,b,t] of [[.36,.08,-1],[.36,.36,0],[.08,.36,1],[.08,.08,2]]){
+      for(let i=0;i<=5;i++){
+        const q=Math.PI/2*(t+i/5);
+        r.push([x+a+.08*Math.cos(q),y+b+.08*Math.sin(q)])
+      }
+    }
+    squares.push(r)
+  }
+  const triangle=[],corners=[[-.37,-.58],[.59,0],[-.37,.58]];
+  for(const [i,q] of corners.entries()){
+    const a=vmix(q,corners[(i+2)%3],.11),b=vmix(q,corners[(i+1)%3],.11);
+    for(let j=0;j<=8;j++){
+      const s=j/8;
+      triangle.push(vmix(vmix(a,q,s),vmix(q,b,s),s))
+    }
+  }
+  const left=[[-.24,-.46],[-.10,-.32],[-.42,0],[-.10,.32],[-.24,.46],[-.70,0]];
+  return [squares,[triangle],[left,left.map(([x,y])=>[-x,y]).reverse()]]
+}
+// A summed area table tests whole rectangles including interior holes.
+// Space is reserved for the antialiased edge on each side of the cut.
+function stencilField(ink){
+  const w=ink.width,h=ink.height,stride=w+1;
+  const a=ink.getContext('2d').getImageData(0,0,w,h).data;
+  const table=new Uint32Array(stride*(h+1));
+  let l=w,r=0,t=h,b=0,area=0;
+  for(let y=0;y<h;y++){
+    let row=0;
+    for(let x=0;x<w;x++){
+      const v=a[(y*w+x)*4+3];
+      if(v){l=Math.min(l,x);r=Math.max(r,x+1);t=Math.min(t,y);b=Math.max(b,y+1)}
+      if(v<255)row++;else area++;
+      table[(y+1)*stride+x+1]=table[y*stride+x+1]+row
+    }
+  }
+  const free=(x,y,u,v)=>table[y*stride+x]+table[v*stride+u]===table[y*stride+u]+table[v*stride+x];
+  return {l,r,t,b,area,free}
+}
+function nestGlyphs(shapes,f,unit,strategy,limit){
+  const {l,r,t,b,free}=f,used=[],placed=[];
+  const step=Math.max(2,Math.floor(Math.max(r-l,b-t)/120));
+  const pad=Math.max(2,Math.ceil(unit*.025));
+  const queue=shapes.flatMap((rings,slot)=>rings.map(r=>({slot,r,box:boundsOf([r])})));
+  while(queue.length){
+    if(queue.length+placed.length>limit)return;
+    queue.sort((a,b)=>a.box.w*a.box.h-b.box.w*b.box.h);
+    const {r:ring,slot,box}=queue.pop();
+    let best=null;
+    for(const rot of [0,1]){
+      const w=Math.ceil((rot?box.h:box.w)*unit)+2*pad,h=Math.ceil((rot?box.w:box.h)*unit)+2*pad;
+      for(let y=t;y+h<=b;y+=step)for(let x=l;x+w<=r;x+=step){
+        if(!free(x,y,x+w,y+h))continue;
+        if(used.some(a=>x<a.r&&x+w>a.l&&y<a.b&&y+h>a.t))continue;
+        const u=x+w/2,v=y+h/2;
+        // Favor aligned punch marks, then shorter trips to each column.
+        let cost=strategy?y+.23*x+rot*step:Math.abs(u-l-(slot+.5)*(r-l)/3)+.6*Math.abs(v-(b+t)/2)+rot*unit*.25;
+        if(!strategy)for(const p of placed)if(p.slot===slot){
+          if(Math.abs(p.u-u)<step/2||Math.abs(p.v-v)<step/2)cost-=unit*.52;
+          cost+=Math.hypot(p.u-u,p.v-v)*.22
+        }
+        if(!best||cost<best.cost)best={u,v,cost,rot,l:x,r:x+w,t:y,b:y+h}
+      }
+    }
+    if(best){
+      used.push(best);placed.push({...best,ring,slot,box});continue
+    }
+    // Subdivide only an element which cannot fit intact. The sibling
+    // polygons share exactly the same edge in the destination.
+    if(Math.max(box.w,box.h)*unit<step*3)return;
+    const axis=box.w>box.h?0:1;
+    const cut=axis?box.y:box.x;
+    const parts=[-1,1].flatMap(sign=>{
+      const [a,b]=sign<0?[-2,cut]:[cut,2];
+      const window=[[a,-2],[b,-2],[b,2],[a,2]];
+      return exBoolean([ring],[axis?window.map(([x,y])=>[y,x]):window],0,1e11)
+    });
+    if(parts.length<2)return;
+    for(const p of parts)queue.push({slot,r:p.g[0],box:p.b})
+  }
+  return placed
+}
+function stencilMenu(im,texture){
+  const ink=menuInk(im),field=stencilField(ink),{l,r,t,b,area}=field;
+  const s=Math.min(470/(r-l),188/(b-t));
+  const size=Math.min(92,s*Math.sqrt(area*.22));
+  if(size<42)return;
+  const shapes=menuGlyphs();
+  let best;
+  for(const ratio of [1,.92,.83,.74]){
+    const width=size*ratio,unit=width/s;
+    if(width<42)break;
+    for(const strategy of [0,1]){
+      const placed=nestGlyphs(shapes,field,unit,strategy,best?.placed.length-1||42);
+      if(placed&&(!best||placed.length<best.placed.length))best={placed,width,strategy};
+      if(best?.placed.length===shapes.flat().length)break
+    }
+    if(best?.placed.length===shapes.flat().length)break
+  }
+  if(!best)return;
+  const x0=480-(l+r)*s/2,y0=235-(t+b)*s/2;
+  const rect=[x0,y0,ink.width*s,ink.height*s];
+  const buttonsXY=[200,480,760].map(x=>[x,315,252,178]);
+  const references=shapes.map((g,i)=>mapLoops(g,([x,y])=>[buttonsXY[i][0]+x*best.width,312+y*best.width]));
+  const tiles=[],holes=[];
+  for(const {u,v,rot,ring,slot,box} of best.placed){
+    const x=x0+u*s,y=y0+v*s;
+    const local=ring.map(([a,b])=>turn([(a-box.x)*best.width,(b-box.y)*best.width],rot*Math.PI/2));
+    holes.push(local.map(([a,b])=>[a+x-480,b+y-235]));
+    const dest=[buttonsXY[slot][0]+box.x*best.width,312+box.y*best.width,-rot,slot];
+    tiles.push([1,0,0,0,[[x,y,0,0],dest],[[local]]])
+  }
+  const a=x0-480,c=y0-235,d=a+rect[2],e=c+rect[3];
+  const frame=[[a,c],[d,c],[d,e],[a,e]];
+  tiles.unshift([1,0,0,0,[[480,235,0,0],[480,151,0,3]],[[frame,...holes.map(r=>r.slice().reverse())]]]);
+  const result={tiles,adaptive:true,stencil:true,rigid:true,outline:true,width:960,height:470,pitch:14,surface:im,texture,rect,buttonsXY};
+  const parts=tiles.map(t=>({g:t[5][0],moves:t[4].map(([x,y,r])=>[x,y,r*Math.PI/2])}));
+  const src=[frame.map(([x,y])=>[x+480,y+235])];
+  result.windows=[exMetric(parts,{rings:src,area:massOf(src)},0),...references.map((rings,j)=>
+    exMetric(parts.filter((_,i)=>tiles[i][4][1][3]===j),{rings,area:massOf(rings)},1))];
+  if(!result.windows.every(m=>m.iou>99.999999&&m.overlap<1e-6&&m.spill<1e-6&&m.miss<1e-6))return;
+  result.fit=menuLayers(result,im).map((l,i)=>menuSimilarity(l,references[i]));
+  if(Math.min(...result.fit)<99)return;
+  return result
 }
 
 let originPreset=true,originSketch=null;
@@ -18291,12 +18370,12 @@ async function assembleUI(unfold=false){
     if(ticket!==sequence)return;
     const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
-    const customFit=$('method').value==='menuCut'&&axis!=='free'&&slots===3&&art.safe&&!art.strip&&!art.butterfly&&
+    const customFit=['menuCut','allMenu'].includes($('method').value)&&axis!=='free'&&slots===3&&art.safe&&!art.strip&&!art.butterfly&&
       config().every((o,i)=>!o.raw&&o.icon===['작업','재생','코드'][i]);
     if(customFit){
-      next=await adaptiveMenu(art,buttonList,ticket);
+      next=await adaptiveMenu(art,buttonList,ticket,targets,$('method').value==='allMenu');
       if(ticket!==sequence)return
-    }else if(['menuCut','strictMenu'].includes($('method').value)){
+    }else if(['menuCut','allMenu','strictMenu'].includes($('method').value)){
       if(art.butterfly&&slots===3&&targets.every(t=>t.panes?.length===8)){
         next=largePieces(compiled,art,targets,buttonList,false,axis,24,true);
         if(!next.exact)next=null
@@ -18330,7 +18409,16 @@ async function assembleUI(unfold=false){
     $('adaptiveNote').hidden=!next.adaptive;
     if(next.adaptive){
       setCopy('running',()=>tr('원본 SVG · 이동과 회전'));
-      setCopy('explain',()=>tr('원본의 곡선을 그대로 잘라 메뉴를 만들어요. 아이콘의 윤곽은 로고에 따라 달라져요.'));
+      for(const b of $('menuLayouts').children)b.setAttribute('aria-pressed',String(b.dataset.layout===(next.stencil?'menuCut':'allMenu')));
+      setCopy('cutInfo',()=>tr(next.stencil?'로고에서 아이콘을 오려내요. 위에 남은 부분도 한 조각으로 세요.':
+        $('method').value==='menuCut'?'오려낼 공간이 부족해서 전체를 재조립했어요.':'모든 조각을 세 아이콘에 써요. 곡선 주변에 작은 틈이 남을 수 있어요.'));
+      setCopy('explain',()=>tr('아이콘마다 실제로 보이는 부분을 기준 모양과 비교해요. 반투명한 가장자리도 계산에 포함해요.'));
+      $('fitValues').replaceChildren(...next.fit.map((v,i)=>{
+        const span=el('span'),label=el('span',{id:'fitLabel'+i}),value=el('strong');
+        value.textContent=v===100?'100%':(Math.floor(v*100)/100).toFixed(2)+'%';
+        span.append(label,value);return span
+      }));
+      for(let i=0;i<3;i++)setCopy('fitLabel'+i,()=>tr(['격자','재생','코드'][i]));
     }else{
       setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
       setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
@@ -18453,6 +18541,11 @@ resolveBackground();
 $('plus').onclick=()=>{if(config().length>=5)return;placements.delete(kind);config().push(pickConfig(['별','좋아요','메일','사람','더하기'][config().length]));editor();assembleUI(true)};
 $('axis').onchange=()=>{$('placing').checked=$('axis').value==='free';assembleUI(true)};
 $('placing').onchange=()=>{placementMode();if(!state)switchState(1)};
+for(const button of $('menuLayouts').children)button.onclick=()=>{
+  if(!ready||!model?.adaptive||button.getAttribute('aria-pressed')==='true')return;
+  $('method').value=button.dataset.layout;
+  methodUI();assembleUI(true)
+};
 $('method').onchange=()=>{
   methodUI();assembleUI(!!state)
 };
@@ -18822,7 +18915,7 @@ $('addSketch').onclick=async()=>{
 $('trace').onchange=()=>paint();
 function methodUI(){
   const grid=$('method').value==='grid',joint=isRigidSolver();
-  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid()||['menuCut','strictMenu'].includes($('method').value);
+  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid()||['menuCut','allMenu','strictMenu'].includes($('method').value);
   $('jointstats').hidden=!joint;$('jointopts').hidden=$('method').value!=='joint';
   $('vopts').hidden=!isVoronoi();$('vtools').hidden=!isVoronoi()&&!isSolid();
   $('deep').parentNode.hidden=isSolid();
@@ -18842,6 +18935,8 @@ function buttonMethod(){
   const nav=!freeMode&&kind==='nav';
   const opt=$('method').querySelector('[value="menuCut"]');
   opt.hidden=opt.disabled=!nav;
+  const all=$('method').querySelector('[value="allMenu"]');
+  all.hidden=all.disabled=!nav;
   const strict=$('method').querySelector('[value="strictMenu"]');
   strict.hidden=strict.disabled=!nav;
   $('method').value=freeMode?'cut':nav?'menuCut':'fit';

@@ -159,12 +159,12 @@ async function assembleUI(unfold=false){
     if(ticket!==sequence)return;
     const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
-    const customFit=$('method').value==='menuCut'&&axis!=='free'&&slots===3&&art.safe&&!art.strip&&!art.butterfly&&
+    const customFit=['menuCut','allMenu'].includes($('method').value)&&axis!=='free'&&slots===3&&art.safe&&!art.strip&&!art.butterfly&&
       config().every((o,i)=>!o.raw&&o.icon===['작업','재생','코드'][i]);
     if(customFit){
-      next=await adaptiveMenu(art,buttonList,ticket);
+      next=await adaptiveMenu(art,buttonList,ticket,targets,$('method').value==='allMenu');
       if(ticket!==sequence)return
-    }else if(['menuCut','strictMenu'].includes($('method').value)){
+    }else if(['menuCut','allMenu','strictMenu'].includes($('method').value)){
       if(art.butterfly&&slots===3&&targets.every(t=>t.panes?.length===8)){
         next=largePieces(compiled,art,targets,buttonList,false,axis,24,true);
         if(!next.exact)next=null
@@ -198,7 +198,16 @@ async function assembleUI(unfold=false){
     $('adaptiveNote').hidden=!next.adaptive;
     if(next.adaptive){
       setCopy('running',()=>tr('원본 SVG · 이동과 회전'));
-      setCopy('explain',()=>tr('원본의 곡선을 그대로 잘라 메뉴를 만들어요. 아이콘의 윤곽은 로고에 따라 달라져요.'));
+      for(const b of $('menuLayouts').children)b.setAttribute('aria-pressed',String(b.dataset.layout===(next.stencil?'menuCut':'allMenu')));
+      setCopy('cutInfo',()=>tr(next.stencil?'로고에서 아이콘을 오려내요. 위에 남은 부분도 한 조각으로 세요.':
+        $('method').value==='menuCut'?'오려낼 공간이 부족해서 전체를 재조립했어요.':'모든 조각을 세 아이콘에 써요. 곡선 주변에 작은 틈이 남을 수 있어요.'));
+      setCopy('explain',()=>tr('아이콘마다 실제로 보이는 부분을 기준 모양과 비교해요. 반투명한 가장자리도 계산에 포함해요.'));
+      $('fitValues').replaceChildren(...next.fit.map((v,i)=>{
+        const span=el('span'),label=el('span',{id:'fitLabel'+i}),value=el('strong');
+        value.textContent=v===100?'100%':(Math.floor(v*100)/100).toFixed(2)+'%';
+        span.append(label,value);return span
+      }));
+      for(let i=0;i<3;i++)setCopy('fitLabel'+i,()=>tr(['격자','재생','코드'][i]));
     }else{
       setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
       setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
@@ -321,6 +330,11 @@ resolveBackground();
 $('plus').onclick=()=>{if(config().length>=5)return;placements.delete(kind);config().push(pickConfig(['별','좋아요','메일','사람','더하기'][config().length]));editor();assembleUI(true)};
 $('axis').onchange=()=>{$('placing').checked=$('axis').value==='free';assembleUI(true)};
 $('placing').onchange=()=>{placementMode();if(!state)switchState(1)};
+for(const button of $('menuLayouts').children)button.onclick=()=>{
+  if(!ready||!model?.adaptive||button.getAttribute('aria-pressed')==='true')return;
+  $('method').value=button.dataset.layout;
+  methodUI();assembleUI(true)
+};
 $('method').onchange=()=>{
   methodUI();assembleUI(!!state)
 };

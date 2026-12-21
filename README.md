@@ -20,9 +20,12 @@ Inlay cuts one set of pieces for the whole sequence. In the default mode each pi
 
 [Try the logo menu](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=menu). Click the butterfly to assemble three buttons from its 24 triangles. Each icon uses eight pieces. Switch between the editor, SVG preview and code example inside the stage. Use the same button below the stage to return to the logo.
 
-[Try the cloud menu](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=cloud). Choose **Editor → Use my SVG**. The editor uses the original SVG as the artwork for 11 rigid regions. Four form the grid, three form the play triangle and four form the code brackets. The outlines depend on the logo. Separate parts of a drawing can share a region and move together.
+[Try the cloud menu](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=cloud). Choose **Editor → Use my SVG**.
 
-The search uses a small alpha image to choose cuts. The exported SVG keeps the vector source and clips it in the same local coordinates for every frame. The editor checks that the windows tile the source frame and have no interior overlap at rest. This check says nothing about matching a separate target SVG. For fixed icon outlines choose **Fixed icons · precise**. That mode approximates curves with polygons and may take hundreds of pieces. Custom URLs and exported widget links open in the same tab.
+* **Cut out icons** finds room inside the logo for a grid, a play button and two code brackets. It tries several sizes and orientations, splits only the parts that won't fit, and keeps the smallest successful set it finds. The leftover frame moves above the buttons and counts as one region, even when it contains disconnected marks.
+* **Use all pieces** puts the whole drawing into the three buttons. It also runs when the cutouts won't fit. The solver dissects an enclosing polygon and clips the original SVG to each region. Curves can leave small gaps. This mode can take hundreds of pieces.
+
+The editor shows a separate IoU for each icon. It compares the visible alpha to a reference silhouette at 768 × 768, excluding the frame. Even when the cut paths match exactly, antialiasing can change the score. A perfect match and a global minimum piece count aren't guaranteed. Both modes keep the same vector clips in the exported SVG. Custom links open in the same tab.
 
 [Turn the butterfly into 봄](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=spring), the Korean word for spring. Try **24** under **Pieces**, then switch back to **Auto · precise**. Watch the left end of the middle stroke as the pieces settle.
 

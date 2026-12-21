@@ -123,7 +123,7 @@ function simplifyBoundary(pts,tol=.87){
 function traceGeometry(art){
   const a=art.texture,w=a.width,h=a.height,data=a.getContext('2d').getImageData(0,0,w,h).data;
   let peak=0;for(let j=3;j<data.length;j+=4)if(data[j]>peak)peak=data[j];
-  const cutoff=Math.max(1,peak*.46);
+  const cutoff=art.tolerance?1:Math.max(1,peak*.46);
   const live=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&data[4*(y*w+x)+3]>=cutoff;
   let sides=new Map(),stride=w+1;
   function link(i,j){if(!sides.has(i))sides.set(i,[]);sides.get(i).push(j)}
@@ -142,7 +142,8 @@ function traceGeometry(art){
       let a=sides.get(i);if(!a)break;let j=a.pop();if(!a.length)sides.delete(i);i=j
     }while(i!==origin);
     if(r.length>=3){
-      let clean=simplifyBoundary(r,art.ink?2.0:1.35);
+      let clean=simplifyBoundary(r,art.tolerance??(art.ink?2.0:1.35));
+      if(art.tolerance&&clean.length<3)clean=r;
       if(art.ink)for(let j=0;j<clean.length;j++){
         let a=clean[j],b=clean[(j+1)%clean.length];
         if(Math.abs(a.X-b.X)>9&&Math.abs(a.Y-b.Y)<=1)a.Y=b.Y=Math.round((a.Y+b.Y)*.5);

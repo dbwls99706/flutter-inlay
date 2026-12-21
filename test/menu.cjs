@@ -7,7 +7,7 @@ function exercise({w,$,errors,downloads},studio,custom){
   const m=w.eval('model');
   assert(m.menu&&m.rigid&&(custom?m.adaptive:m.exact));
   assert(!$('start').hidden&&$('targetBtns').hidden);
-  const groups=[0,0,0];
+  const groups=m.stencil?[0,0,0,0]:[0,0,0];
   for(const piece of m.tiles){
     groups[piece[4][1][3]]++;
     if(custom){assert.equal(piece[5].length,1);continue}
@@ -19,30 +19,22 @@ function exercise({w,$,errors,downloads},studio,custom){
     }
   }
   if(custom){
-    assert.deepEqual(groups,[4,3,4]);
-    const {width,height,miss,spill,sourceOverlap,menuOverlap}=m.windows;
-    assert([miss,spill,sourceOverlap,menuOverlap].every(v=>v<1e-7));
-    // Independent area conservation and pairwise separating axes.
-    for(const j of [0,1]){
-      const rings=m.tiles.map(t=>{
-        const [x,y,r]=t[4][j],c=Math.cos(r*Math.PI/2),s=Math.sin(r*Math.PI/2);
-        return t[5][0][0].map(([a,b])=>[x+a*c-b*s,y+a*s+b*c])
-      });
-      let sum=0;
-      for(const [i,g] of rings.entries()){
-        const edges=g=>g.map(([x,y],k)=>[x,y,...g[(k+1)%g.length]]);
-        for(const [x,y,u,v] of edges(g)){
-          sum+=(x*v-y*u)/2;
-          if(!j)assert(Math.abs(x-480)<=width/2+1e-8&&Math.abs(y-235)<=height/2+1e-8)
-        }
-        for(const h of rings.slice(i+1)){
-          assert([...edges(g),...edges(h)].some(([x,y,u,v])=>{
-            const f=([a,b])=>(u-x)*b-(v-y)*a,A=g.map(f),B=h.map(f);
-            return Math.max(...A)<=Math.min(...B)+1e-7||Math.max(...B)<=Math.min(...A)+1e-7
-          }),'overlapping windows')
-        }
+    assert(m.stencil);
+    assert.equal(groups[3],1);
+    assert(groups.slice(0,3).every(n=>n>0));
+    assert.equal(m.windows.length,4);
+    assert(m.windows.every(v=>v.iou>99.999999&&v.overlap<1e-6));
+    assert(m.fit.length===3&&m.fit.every(v=>v>99&&v<=100));
+    // Every cut has an identical, opposite-winding hole in the frame.
+    const [frame,...cuts]=m.tiles;
+    assert.equal(frame[5][0].length,cuts.length+1);
+    for(const [i,tile] of cuts.entries()){
+      const [x,y]=tile[4][0],hole=frame[5][0][i+1];
+      assert.equal(tile[5][0][0].length,hole.length);
+      for(const [j,[u,v]] of tile[5][0][0].entries()){
+        const [a,b]=hole[hole.length-j-1];
+        assert(Math.hypot(a+480-x-u,b+235-y-v)<1e-7)
       }
-      assert(Math.abs(sum-width*height)<1e-6)
     }
     assert.match(m.texture,/^data:image\/svg\+xml;base64,/);
   }else assert.deepEqual(groups,[8,8,8]);
@@ -85,10 +77,13 @@ async function run(){
   try{
     await wait();
     assert.equal($('count').textContent,'24조각');
-    for(const custom of [false,'Cloud','Leaf','Star']){
+    const counts=new Set();
+    for(const custom of [false,'Cloud','Compass','Leaf','Star']){
       if(custom){
         const raw=fs.readFileSync('examples/'+custom+'.svg','utf8');
         await w.loadLogo({name:custom+'.svg',size:raw.length,text:async()=>raw});
+        counts.add(w.eval('model.tiles.length'));
+        console.log(custom,w.eval('model.tiles.length'),w.eval('model.fit'));
         const saved=Buffer.from(w.eval('model.texture').split(',')[1],'base64').toString();
         assert(saved.includes(raw.match(/ d="([^"]+)"/)[1]));
       }
@@ -96,6 +91,10 @@ async function run(){
       const standalone=boot(downloads.pop());
       try{exercise(standalone,false,custom)}finally{standalone.w.close()}
     }
+    assert(counts.size>1);
+    $('menuLayouts').lastElementChild.click();await wait();
+    assert(w.eval('model.adaptive&&!model.stencil&&model.windows.every(v=>v.iou>99.999999)&&Math.min(...model.fit)>98'));
+    $('menuToggle').click();
     $('method').value='strictMenu';$('method').onchange();await wait();
     assert(w.eval('model.rigid&&model.exact&&model.metrics.every(v=>v.iou>99.999999&&v.overlap<1e-6)'));
     $('method').value='menuCut';$('method').onchange();await wait();
