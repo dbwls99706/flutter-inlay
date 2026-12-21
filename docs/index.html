@@ -354,12 +354,52 @@ body.zoom{overflow:hidden}
 .sdkLink{display:inline-flex;align-items:center;gap:4px;padding:8px 4px;font:600 13px ui-monospace,monospace}
 .sdkLink:hover,.sdkFooter:hover{color:#b83f07;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1040px) and (min-width:911px), (max-width:560px){.sdkLink{display:none}}
+
+#language{font-size:13px;font-weight:600;white-space:nowrap;background:transparent;border-color:transparent;padding-inline:7px;min-height:36px}
+#language:hover{background:#f1f1ef}
+html:lang(en){letter-spacing:-.012em;word-break:normal}
+html:lang(en) #picker button{overflow-wrap:anywhere;text-align:center;line-height:1.2}
+html:lang(en) #picker button span{max-width:100%}
+html:lang(en) .textopts{flex-wrap:wrap}
+html:lang(en) .textopts select{flex:1 1 136px}
+html:lang(en) .opts select{font-size:12px}
+html:lang(en) #inputTabs button{flex:1 1 auto}
+html:lang(en) .holdSet{display:grid}
+.saves summary,#spread{white-space:nowrap}
+@media(min-width:911px){.bar{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);gap:12px}}
+@media(max-width:1100px){.saves{gap:6px}.saves summary{padding-inline:9px}}
+@media(max-width:680px){
+ .bar{grid-template-columns:1fr auto auto;column-gap:8px}
+ .saves{display:contents}
+ .saves a{display:none}
+ #language{grid-column:3;grid-row:1;justify-self:end;font-size:13px}
+ #modeTabs{grid-row:2;grid-column:1}
+ #modeTabs button{padding-inline:6px}
+ #demos{grid-column:2;grid-row:2}
+ #exports{grid-column:3;grid-row:2}
+ .saves summary{padding-inline:10px}
+ .saves #demos .pop{right:-48px}
+ #modeTabs .ico{display:none}
+}
+@media(max-width:420px){
+ .bar{column-gap:5px}
+ #modeTabs button{font-size:12px;padding-inline:3px}
+ .saves summary{padding-inline:7px}
+ .saves summary .ico{display:none}
+ #inputTabs .ico{display:none}
+ .flow #steer{min-width:132px}
+}
+@media(max-width:480px){
+ .flow .scene{padding-block:9px}
+ .flow .stamp{top:7px;left:12px}
+ .flow #count{padding-left:7px}
+}
 </style></head>
 <body><a class="skip" href="#workspace">편집기로 건너뛰기</a>
 <header><div class="bar">
 <h1 translate="no"><svg aria-hidden="true" width="34" height="32" viewBox="0 0 34 32"><path fill="#ff7b35" d="M1 0L16 16 2 11ZM33 0L18 16 32 11Z"/><path fill="#f35624" d="M2 11L16 16 7 16ZM32 11L18 16 27 16Z"/><path fill="#f47031" d="M4 19L16 17 8 30ZM30 19L18 17 26 30Z"/><path fill="#cf3c1a" d="M4 19L16 17 6 24ZM30 19L18 17 28 24Z"/></svg>Flutter Inlay</h1>
 <div id="modeTabs" class="choice" role="group" aria-label="편집 모드"><button data-icon="layers" data-mode="forms" aria-pressed="true">자유 변신</button><button data-icon="grid" data-mode="widgets" aria-pressed="false">버튼 UI</button></div>
-<div class="saves"><a class="sdkLink" href="https://dbwls99706.github.io/flutter-inlay/npm/" target="_blank" rel="noopener" data-icon="code" aria-label="React와 바닐라 JS 사용법">npm</a><a class="git" aria-label="GitHub 저장소" title="GitHub 저장소" href="https://github.com/dbwls99706/flutter-inlay" target="_blank" rel="noopener" data-icon="git"></a>
+<div class="saves"><button id="language" type="button" translate="no" lang="en">English</button><a class="sdkLink" href="https://dbwls99706.github.io/flutter-inlay/npm/" target="_blank" rel="noopener" data-icon="code" aria-label="React와 바닐라 JS 사용법">npm</a><a class="git" aria-label="GitHub 저장소" title="GitHub 저장소" href="https://github.com/dbwls99706/flutter-inlay" target="_blank" rel="noopener" data-icon="git"></a>
 <details id="demos" class="fly"><summary data-icon="examples">예제</summary><div class="pop"><b>나비로 시작하기</b><button id="spark">팔각별</button><button id="tryStar">오각별</button><button id="blockSpring">조각체 봄</button><button id="spring">고딕 봄</button><button id="demoFlow">물고기 · 하트</button></div></details>
 <details id="exports" class="fly"><summary class="primary" data-icon="download">내보내기</summary>
 <div class="pop"><b>파일로 저장</b>
@@ -4910,7 +4950,30 @@ THIS SOFTWARE.
 </pre></details></footer>
 </main>
 <div id="toast" role="status" hidden></div>
-<script id="playScript">// All coordinates remain in piece-local space until the final rigid transform.
+<script id="playScript">// This small vocabulary travels with the exported HTML player. The editor
+// registers the rest of its messages separately, before mounting the UI.
+const playerWords = {en: {
+  '로고로 접기':'Show logo','UI로 펼치기':'Show buttons','일시정지':'Pause','재생':'Play',
+  '로고를 누르면 조각이 펼쳐집니다':'Click the logo to reveal the buttons',
+  ' · 재생 중':' · Playing','{0} 선택됨':'Selected {0}','로고':'Logo','플레이어':'Player','버튼':'Buttons',
+  '햇살의 조각':'Sunlight','물결 위의 달':'Moon on the water','창가의 오후':'Afternoon by the window',
+  '현재 브라우저에서 소리를 재생할 수 없어요.':"This browser couldn't play the audio.",
+  '브라우저 소리 재생 권한을 확인해 주세요.':'Allow audio playback in your browser settings.',
+  '버튼 주소는 https://, http://, mailto: 또는 #section 형식으로 입력하세요.':'Use a button link starting with https://, http://, mailto: or #.',
+  '이어 조립':'Resume','펼쳐 보기':'Spread out','다음 모양으로 변신':'Go to the next shape',
+  '자동 재생 끄기':'Pause','자동 재생':'Autoplay','로고를 펼쳐 버튼으로 만들기':'Turn the logo into buttons',
+  '{0} 보기':'Show {0}','{0}조각':'{0} pieces','1조각':'1 piece'
+}};
+function tr(key,...values){
+  const dict=playerWords[document.documentElement.lang];
+  const str=dict && Object.hasOwn(dict,key)?dict[key]:key;
+  return values.length?str.replace(/\{(\d+)\}/g,(_,i)=>values[i]):str
+}
+function pieceCount(n){
+  return n===1?tr('1조각'):tr('{0}조각',n.toLocaleString(document.documentElement.lang))
+}
+
+// All coordinates remain in piece-local space until the final rigid transform.
 let textureImage=null;
 function loadInk(m){
   textureImage=null;
@@ -4956,7 +5019,10 @@ function drawContour(i,t,p,pick){
 const $=id=>document.getElementById(id);
 let model=null,state=0,raf=0,poses=[],from=[],isMoving=false,showPiece=false,selected=-1,started=0;
 const stage=$('stage'),canvas=$('picture'),cx=canvas.getContext('2d');
-function notice(msg){$('notice').textContent=msg}
+function notice(msg){
+  if(typeof setCopy==='function')setCopy('notice',()=>messageFor(msg));
+  else $('notice').textContent=tr(msg)
+}
 function rgba(t,i){
   let [s,r,g,b]=t,light=model.light;
   let l=.2126*r+.7152*g+.0722*b;
@@ -5104,16 +5170,16 @@ function tint(){
 function statusUI(){
   stage.classList.toggle('open',!!state);
   if(model.flow){flowHUD();return}
-  $('fold').textContent=state?'로고로 접기':'UI로 펼치기';
+  $('fold').textContent=state?tr('로고로 접기'):tr('UI로 펼치기');
   $('playbar').hidden=!(model.music&&state);
   $('targetBtns').hidden=!state;
   $('start').hidden=!!state;
   $('start').disabled=isMoving;
   const list=$('targetBtns').children;
-  if(model.music&&list[1])list[1].setAttribute('aria-label',active?'일시정지':'재생');
+  if(model.music&&list[1])list[1].setAttribute('aria-label',active?tr('일시정지'):tr('재생'));
   for(let j=0;j<list.length;j++){list[j].disabled=isMoving;list[j].setAttribute('aria-pressed',String(model.music?(active&&j===1):selected===j))}
-  $('feed').textContent=!state?'로고를 누르면 조각이 펼쳐집니다':model.music?('0'+(idx+1)+'  /  '+titles[idx]+(active?' · 재생 중':'')):selected>=0?model.buttons[selected].label+' 선택됨':model.buttons.map(x=>x.label).join('   ·   ');
-  $('phase').textContent=!state?'로고':model.music?'플레이어':'버튼';
+  $('feed').textContent=!state?tr('로고를 누르면 조각이 펼쳐집니다'):model.music?('0'+(idx+1)+'  /  '+tr(titles[idx])+(active?tr(' · 재생 중'):'')):selected>=0?tr('{0} 선택됨',model.buttons[selected].label):model.buttons.map(x=>x.label).join('   ·   ');
+  $('phase').textContent=!state?tr('로고'):model.music?tr('플레이어'):tr('버튼');
   if(model.music)timer()
 }
 function safeLink(value){
@@ -5169,7 +5235,7 @@ function mount(next){
   const px=canvas.clientWidth;
   const ratio=model.solid&&px?Math.max(1,Math.min(2,px*(window.devicePixelRatio||1)/model.width)):2;
   canvas.width=Math.round(ratio*model.width);canvas.height=Math.round(ratio*model.height);canvas.style.aspectRatio=model.width+'/'+model.height;
-  $('count').textContent=model.tiles.length.toLocaleString('ko-KR')+'조각';
+  $('count').textContent=pieceCount(model.tiles.length);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
     let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);b.title=model.buttons[j].label;
     Object.assign(b.style,{left:(x-w/2)*100/model.width+'%',top:(y-h/2)*100/model.height+'%',width:w*100/model.width+'%',height:h*100/model.height+'%'});
@@ -5409,12 +5475,12 @@ function flowHUD(){
   const n=model.names.length;
   $('spread').hidden=!model.solid||n<2;
   const open=!isMoving&&Math.abs(currentStop%1-.36)<.0001;
-  $('spread').setAttribute('aria-pressed',String(open));$('spread').textContent=open?'이어 조립':'펼쳐 보기';
+  $('spread').setAttribute('aria-pressed',String(open));$('spread').textContent=open?tr('이어 조립'):tr('펼쳐 보기');
   $('phase').textContent=String(state+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');
   $('feed').textContent=model.names[state];
-  $('start').hidden=false;$('start').disabled=false;$('start').setAttribute('aria-label','다음 모양으로 변신');
+  $('start').hidden=false;$('start').disabled=false;$('start').setAttribute('aria-label',tr('다음 모양으로 변신'));
   $('playbar').hidden=true;$('targetBtns').hidden=true;
-  $('cycle').textContent=looping?'자동 재생 끄기':'자동 재생';$('cycle').setAttribute('aria-pressed',String(looping));
+  $('cycle').textContent=looping?tr('자동 재생 끄기'):tr('자동 재생');$('cycle').setAttribute('aria-pressed',String(looping));
   $('timeline').max=(n-1)*1000;
   for(let [j,b] of Array.from($('dots').children).entries())b.setAttribute('aria-current',String(j===state));
   if(typeof renderStatus==='function')renderStatus()
@@ -5464,7 +5530,7 @@ function seekFlow(progress){
 function resetFlow(){
   clearTimeout(timerID);looping=false;shuttle=null;inks=[];lines=[];mixInk=[];pigments=[];
   $('live').classList.toggle('flow',!!model.flow);$('dots').replaceChildren();
-  $('start').setAttribute('aria-label','로고를 펼쳐 버튼으로 만들기');
+  $('start').setAttribute('aria-label',tr('로고를 펼쳐 버튼으로 만들기'));
   if(!model.flow){$('spread').hidden=true;return}
   const current=model;
   for(let [k,shot] of model.shots.entries()){
@@ -5474,7 +5540,7 @@ function resetFlow(){
       im.onload=()=>{if(model===current){inks[k]=im;paint()}};
       im.src=shot.url
     }
-    const b=document.createElement('button');b.type='button';b.title=model.names[k];b.setAttribute('aria-label',model.names[k]+' 보기');b.onclick=()=>jump(k);
+    const b=document.createElement('button');b.type='button';b.title=model.names[k];b.setAttribute('aria-label',tr('{0} 보기',model.names[k]));b.onclick=()=>jump(k);
     $('dots').appendChild(b)
   }
   setStill(0);positionBar();
@@ -17088,7 +17154,7 @@ const gallery=[
  ['음표',shape('M35 22L87 9V72A16 13 0 1 1 78 60V29L44 38V82A16 13 0 1 1 35 70Z','#ffa75f')],
  ['나비',sampleLogo],['돛단배',origami.boat],['고리',examples[4][1]],['파도',examples[3][1]],
  ['홈',shape(icons['홈'],'#829cf7')],['메일',shape(icons['메일'],'#ffab55')],['보내기',shape(icons['공유'],'#67dbb5')],['사람',shape(icons['사람'],'#ea7c65')],['팔각별',paperForm('spark')]
-].map(([label,raw])=>({label,raw}));
+].map(([label,raw])=>({label,raw,preset:true}));
 
 // A high-contrast preset uses exactly the same geometry as the fish.
 // Load it through pictureFor so the automatic mode sees real black pixels.
@@ -17163,7 +17229,386 @@ function buildShapes(mod,arts,names,n,rigid){
     names,same,coverage,rigid,exact:same.every(Boolean),shots,surfaces:arts.map(a=>a.texture),paths:infos[0].paths}
 }
 
-const liveHTML=$('live').innerHTML, savedConfigs=Object.fromEntries(Object.entries(presetLists).map(([k,v])=>[k,v.map(pickConfig)]));
+Object.assign(playerWords.en,{
+  "Flutter Inlay · SVG 조각 애니메이션": "Flutter Inlay · SVG puzzle animation",
+  "SVG를 한 번 자른 뒤 조각을 이동하고 회전해 글자나 다른 모양으로 조립하세요. 브라우저에서 애니메이션 SVG와 HTML을 바로 저장할 수 있어요.": "Cut an SVG into pieces and watch them slide and rotate into a word or another shape. Save the animation as an SVG or HTML file right in your browser.",
+  "편집기로 건너뛰기": "Skip to editor",
+  "편집 모드": "Editor mode",
+  "자유 변신": "Shapes",
+  "버튼 UI": "Buttons",
+  "React와 바닐라 JS 사용법": "React and vanilla JavaScript guide",
+  "GitHub 저장소": "GitHub repository",
+  "예제": "Examples",
+  "나비로 시작하기": "Start with a butterfly",
+  "팔각별": "Eight-pointed star",
+  "오각별": "Five-pointed star",
+  "조각체 봄": "Faceted 봄",
+  "고딕 봄": "Spring (봄)",
+  "물고기 · 하트": "Fish and heart",
+  "내보내기": "Export",
+  "파일로 저장": "Save as",
+  "애니메이션 SVG": "Animated SVG",
+  "현재 장면 SVG": "Current scene as SVG",
+  "HTML 위젯": "HTML widget",
+  "SVG에 배경 포함": "Include background in SVG",
+  "HTML 재생 도구 숨기기": "Hide playback controls in HTML",
+  "색과 무늬는 SVG 안에 PNG로 포함될 수 있어요.": "The SVG may use embedded PNGs to preserve colors and patterns.",
+  "미리보기": "Preview",
+  "미리보기 확대": "Expand preview",
+  "배경": "Background",
+  "배경 선택": "Choose a background",
+  "원본에 맞춰 배경 선택": "Pick a background that suits the artwork",
+  "자동": "Auto",
+  "먹색": "Charcoal",
+  "아이보리": "Ivory",
+  "회색": "Gray",
+  "남색": "Navy",
+  "로즈": "Rose",
+  "사용자 지정 색상": "Custom color",
+  "배경 색상 선택": "Choose a background color",
+  "배경 HEX 색상": "Background hex code",
+  "편집 설정": "Editor settings",
+  "시작 모양": "Starting shape",
+  "시작 파일 선택": "Choose a starting file",
+  "파일 선택": "Choose file",
+  "교체": "Replace",
+  "단색 배경 제거": "Remove solid background",
+  "파일 2개를 함께 열면 바로 연결돼요.": "Open two files together to animate one into the other.",
+  "다음 모양": "Next shape",
+  "파일": "File",
+  "글자": "Text",
+  "그리기": "Draw",
+  "도형": "Shapes",
+  "목표 파일 추가": "Add files",
+  "여러 파일을 끌어다 놓아도 돼요": "Drop one or more files here",
+  "예시) 봄, Inlay…": "Try Inlay or 봄",
+  "변신할 글자": "Text to animate",
+  "글꼴": "Font",
+  "고딕": "Sans serif",
+  "명조": "Serif",
+  "고정폭": "Monospace",
+  "추가": "Add",
+  "Enter로 추가하고 Shift + Enter로 줄을 바꿔요.": "Press Enter to add text or Shift + Enter for a new line.",
+  "글자 분리": "Split text",
+  "전체를 한 장면으로": "All text in one scene",
+  "한 줄씩 변신": "One scene per line",
+  "한 글자씩 변신": "One scene per character",
+  "시작 모양으로 사용": "Use as starting shape",
+  "글꼴 열기": "Load font",
+  "기기 글꼴이나 내 글꼴을 사용해요.": "Use a system font or load your own.",
+  "마우스나 손가락으로 그리기": "Draw with your mouse or finger",
+  "굵기": "Width",
+  "되돌리기": "Undo",
+  "지우기": "Clear",
+  "버튼 편집": "Edit buttons",
+  "음악 플레이어": "Music",
+  "메뉴": "Menu",
+  "소셜 버튼": "Social",
+  "직접 만들기": "Custom",
+  "＋ 버튼 추가": "+ Add button",
+  "배치": "Layout",
+  "한 줄": "Single row",
+  "최대 3열": "Up to 3 columns",
+  "자유 배치": "Freeform",
+  "미리보기에서 버튼 끌어 옮기기": "Drag buttons in the preview",
+  "조각과 움직임": "Pieces and motion",
+  "조립 방식": "Method",
+  "이동과 회전": "Move and rotate",
+  "자동 비교": "Auto compare",
+  "Voronoi · 밀착": "Voronoi · tight fit",
+  "원본 고정 · 이전": "Fixed source (legacy)",
+  "윤곽 맞춤": "Fit outlines",
+  "고정 조각 · 이전": "Rigid pieces (legacy)",
+  "모자이크": "Mosaic",
+  "조각 상한": "Piece limit",
+  "3개": "3",
+  "4개": "4",
+  "5개": "5",
+  "6개": "6",
+  "8개": "8",
+  "10개": "10",
+  "12개": "12",
+  "16개": "16",
+  "20개": "20",
+  "일치율 목표": "Target fit",
+  "90% · 간결": "90% · Simple",
+  "96% · 균형": "96% · Balanced",
+  "99% · 정밀": "99% · Precise",
+  "조각 수": "Pieces",
+  "자동 · 정밀": "Auto · precise",
+  "9개": "9",
+  "24개": "24",
+  "32개": "32",
+  "48개": "48",
+  "정밀도": "Detail",
+  "거칠게": "Coarse",
+  "기본": "Default",
+  "정밀": "Fine",
+  "최대": "Maximum",
+  "조각 모양": "Piece shape",
+  "혼합": "Mixed",
+  "작은 조각": "Small pieces",
+  "삼각형": "Triangles",
+  "색상": "Color",
+  "원본 색·무늬": "Original texture",
+  "장면별 색상": "By scene",
+  "자동 대비": "Auto contrast",
+  "원본": "Original",
+  "선셋": "Sunset",
+  "단색": "Solid",
+  "절단선": "Cut lines",
+  "전환": "Duration",
+  "0.55초": "0.55 s",
+  "1.15초": "1.15 s",
+  "2.4초": "2.4 s",
+  "5초": "5 s",
+  "세부 설정": "Advanced",
+  "열 때 자동 반복 시작": "Loop on load",
+  "마우스를 올리면 다음 모양으로": "Show next shape on hover",
+  "장면 유지 시간": "Hold each scene for",
+  "0.3초": "0.3 s",
+  "0.9초": "0.9 s",
+  "1.8초": "1.8 s",
+  "3.5초": "3.5 s",
+  "6초": "6 s",
+  "화면을 누르면 다음 모양으로 변신해요. 펼쳐 보기를 누르면 조각이 떨어진 순간에 멈춰요.": "Tap the preview to move to the next shape. Choose Spread out to pause with the pieces apart.",
+  "탐색 횟수 3배": "Try 3× as many layouts",
+  "같은 조각을 이동하고 회전해요. 이음새를 맞추면서 두 윤곽이 조금 달라질 수 있어요. 글자가 흐트러지면 자동 비교를 선택하세요.": "The same pieces move and rotate. Closing gaps can change both outlines slightly. If the text looks off, try Auto compare.",
+  "입력 윤곽선 표시": "Show original outlines",
+  "누락과 돌출은 입력 윤곽 기준이에요. 일치율은 교집합을 합집합으로 나눠 계산해요.": "Gaps and overhangs are measured against the original outline. Fit is the area common to both shapes divided by their combined area, counting the overlap once.",
+  "파일은 이 브라우저에서만 처리해요.": "Your files stay in this browser.",
+  "React · 바닐라 JS 사용법 ↗": "React and vanilla JS guide ↗",
+  "오픈소스 고지": "Open source notices",
+  "변신 순서": "Sequence",
+  "이전 구성 복원": "Undo last change",
+  "다시 적용": "Redo last change",
+  "비우기": "Clear",
+  "모양 순서": "Shape order",
+  "모양 추가": "Add shape",
+  "앞으로 이동": "Move earlier",
+  "뒤로 이동": "Move later",
+  "삭제": "Remove",
+  "SVG 조각 애니메이션": "SVG puzzle animation",
+  "로고를 펼쳐 버튼으로 만들기": "Turn the logo into buttons",
+  "로고": "Logo",
+  "조각 계산 중…": "Finding pieces…",
+  "재생 위치": "Playback position",
+  "이전 모양": "Previous shape",
+  "자동 재생": "Autoplay",
+  "변신 진행 위치": "Transition progress",
+  "펼쳐 보기": "Spread out",
+  "UI로 펼치기": "Show buttons",
+  "↻ 다시 보기": "↻ Replay",
+  "조각 추적": "Track pieces"
+}
+,{
+  "나비":"Butterfly", "돛단배":"Sailboat", "날개":"Wings", "파도":"Waves", "고리":"Ring", "검정 물고기":"Black fish",
+  "물고기":"Fish", "하트":"Heart", "별":"Star", "초승달":"Crescent", "번개":"Lightning", "꽃":"Flower", "산":"Mountains",
+  "종이비행기":"Paper plane", "다이아":"Diamond", "음표":"Note", "홈":"Home", "메일":"Mail", "보내기":"Send", "사람":"Person",
+  "좋아요":"Like", "저장":"Save", "공유":"Share", "더하기":"Add", "닫기":"Close", "작업":"Work", "화살표":"Arrow",
+  "이전 곡":"Previous track", "다음 곡":"Next track", "봄 · 조각체":"Faceted 봄", "봄":"Spring (봄)", "스케치 {0}":"Sketch {0}",
+  "{0} 추가":"Add {0}", "직접 지정":"Custom", "대비 낮음":"Low contrast",
+  "원본과 비슷한 배경이에요. 자동을 선택하면 잘 보이는 배경으로 바뀌어요.":"The artwork blends into this background. Choose Auto for better contrast.",
+  "버튼 {0}":"Button {0}", "계산 중…":"Finding a fit…", "합동 조각":"Matching pieces",
+  "이동 · 회전만":"Move and rotate", "목표 면적 약 {0}%":"About {0}% coverage", "일치율 {0}":"Fit {0}",
+  "누락":"Gaps", "돌출":"Overhang", "겹침":"Overlap", "0.001% 미만":"under 0.001%",
+  "첫 모양을 추가하면 목표 예제가 교체돼요.":"The first shape you add replaces the sample destination.",
+  "카드를 누르면 해당 모양으로 이동해요. 드래그하거나 화살표로 순서를 바꿔 보세요.":"Click a shape to jump to it. Drag the cards or use the arrows to change the order.",
+  "공통 조각 탐색":"Finding shared pieces", "{0}개 장면":"{0} scenes", "1개 장면":"1 scene",
+  "처음부터 끝까지 {0}조각을 사용해요.":"The same {0} pieces stay together for the whole sequence.",
+  "다음 모양을 추가하세요.":"Add another shape.",
+  "모든 장면이 이동과 회전만으로 맞아요.":"The pieces slide and rotate into place in every scene.",
+  "조각의 모양을 고정하므로 틈이나 겹침이 생길 수 있어요.":"The pieces keep their shape, so you may see gaps or overlaps.",
+  "딱 맞는 조각은 회전하고 이동해요. 다른 모양은 윤곽도 바뀌어요.":"Matching pieces slide and rotate. The others change shape to fit.",
+  "최저 일치율":"Lowest fit", "목표 미달":"Below target", "목표 모양을 추가해 보세요.":"Add a destination shape.",
+  "추출 윤곽 기준":"Fit measured against the traced outline",
+  "목표와 다른 부분은 입력 윤곽선을 켜서 비교하세요.":"Turn on Show original outlines to see where the pieces miss the edges.",
+  "Voronoi · 공유 경계":"Voronoi · shared edges", "공통 영역 · 경계 보완":"Shared area · adjusted edges", "공통 영역":"Shared area",
+  "이음새 일치":"Edges meet", "밀착 해를 찾지 못해 공통 영역을 사용했어요. 틈이 남을 수 있어요.":"The closest fit uses the shared area. Some gaps may remain.",
+  "틈이 남을 수 있어요.":"Some gaps may remain.", "분리된 원본 영역 수가 상한을 넘어요.":"The starting shape has more separate parts than the piece limit allows.",
+  "모양을 읽고 있어요…":"Reading shapes…", "글자 윤곽을 읽고 있어요…":"Tracing text…", "조각을 맞추고 있어요…":"Fitting pieces…",
+  "“{0}” 추가 완료 · {1}":"Added “{0}” · {1}",
+  "자동은 모든 윤곽을 채우는 배치 중 조각이 적은 쪽을 골라요. 곡선과 글자는 더 잘게 나뉠 수 있어요. 개수를 직접 지정하면 오차가 생길 수 있어요.":"Auto looks for a close fit with as few pieces as possible. Curves and letters can take more pieces. A fixed count can leave gaps.",
+  "기존 격자 방식으로 잘게 나눠요.":"A grid divides the artwork into small tiles.",
+  "렌더링 윤곽 추출":"Traced outline", "SVG 경로 분석":"SVG paths", "{0}개 영역":"{0} regions","1개 영역":"1 region",
+  "같은 조각을 회전하고 옮겨 두 모양을 완성해요.":"The same pieces slide and rotate to form both shapes.",
+  "목표 면적을 약 {0}% 덮어요. 틈이나 겹침이 생길 수 있어요.":"The pieces cover about {0}% of the target. Some may overlap or leave gaps.",
+  "버튼 모양에 맞춰 각 조각의 윤곽도 변해요.":"Each piece changes shape to fit the buttons.",
+  "로고를 펼친 뒤 가운데 버튼을 눌러 보세요. 이전 곡과 다음 곡, 재생과 일시정지가 동작해요.":"Click the logo, then press the middle button to play or pause. Use the arrows to change tracks.",
+  "버튼 1~5개를 만들 수 있어요. 모양을 고르거나 각 버튼에 SVG를 넣어 보세요. 주소를 비우면 선택 상태만 바뀌어요.":"Add up to five buttons. Pick a shape or upload an SVG for each one. Leave the link blank to make a toggle.",
+  "{0}번 버튼 모양":"Button {0} shape","내 SVG":"My SVG","SVG 넣기":"Upload SVG","버튼에 사용할 SVG 선택":"Choose a button SVG",
+  "버튼 삭제":"Remove button","예시) 홈…":"e.g. Home","{0}번 버튼 이름":"Button {0} label","{0}번 버튼 주소":"Button {0} link",
+  "버튼을 끌어 옮기세요. 위치를 정한 뒤 끌기 옵션을 끄면 클릭할 수 있어요.":"Drag the buttons into place. Turn off dragging to try them.",
+  "확대 종료 (Esc)":"Exit preview (Esc)",
+  "SVG에 원본 무늬를 PNG로 포함할 수 있어요.":"The SVG may include embedded PNGs to keep the original texture.",
+  "애니메이션 SVG는 자유 변신에서 이동과 회전을 선택하고 모양을 2개 이상 넣어 주세요.":"To export an animated SVG, select Shapes, choose Move and rotate and add at least two shapes."
+}
+,{
+  "고정 조각 모드에서 모양을 두 개 이상 추가하세요.": "Choose Move and rotate and add at least two shapes.",
+  "SVG 조각을 내보낼 수 없어요. 모양을 다시 확인하세요.": "Couldn't export the SVG. Check the shapes and try again.",
+  "도형이 너무 가늘어요. 선을 굵게 하거나 모자이크 방식을 사용하세요.": "This shape is too thin. Try a thicker stroke or switch to Mosaic.",
+  "더 나누기 어려운 조각이 있어요. 조각 수를 낮춰 주세요.": "Some pieces are too small to cut again. Try fewer pieces.",
+  "면적이 없는 조각입니다.": "One of the pieces has no area.",
+  "윤곽 분할에서 면적 오차가 발생했어요.": "Cutting the outline changed its total area.",
+  "공통 밑변이 너무 짧아요.": "The shared base is too short.",
+  "너무 가느다란 조각이 있어요.": "One of the pieces is too thin.",
+  "가느다란 띠": "A strip is too narrow to cut.",
+  "띠의 면적 오차": "The pieces don't add up to the area of the strip.",
+  "분할 정밀도 한계": "This cut is too fine to calculate accurately.",
+  "분할 깊이 초과": "This shape needs too many cuts. Try a simpler outline.",
+  "조각을 맞추지 못했어요.": "Couldn't find a way to fit the pieces together.",
+  "조각의 면적 오차가 커서 정밀 조립을 중단했어요.": "The pieces don't match the outline's area closely enough for a precise fit.",
+  "조립할 수 있는 윤곽을 찾지 못했어요.": "Couldn't find an outline to build from these pieces.",
+  "계산 취소": "Calculation canceled.",
+  "이전 계산 중단": "Stopped the previous calculation.",
+  "도형의 면적이 부족해요. 선이 더 굵거나 배경이 투명한 SVG를 선택하세요.": "The shape is too small to cut. Try an SVG with thicker strokes or a transparent background.",
+  "SVG 크기 오류": "Invalid SVG dimensions.",
+  "윤곽을 추출할 수 없어요.": "Couldn't trace the outline.",
+  "SVG 파일을 선택하세요.": "Choose an SVG file.",
+  "4 MB 이하의 SVG 파일을 사용하세요.": "Choose an SVG no larger than 4 MB.",
+  "외부 엔티티가 포함된 파일은 사용할 수 없어요.": "Remove external entities from the SVG before importing it.",
+  "SVG 문법을 확인해 주세요.": "Check the SVG syntax and try again.",
+  "경로가 너무 많아요. 단순화한 SVG를 사용하세요.": "This SVG has too many paths. Try simplifying it first.",
+  "SVG에 viewBox 또는 width와 height가 필요해요.": "The SVG needs a viewBox or both width and height.",
+  "SVG를 열 수 없어요. 외부 파일을 제거하고 윤곽선으로 저장해 주세요.": "Couldn't open the SVG. Remove external references and save the artwork as outlines.",
+  "SVG 크기를 확인하세요.": "Check the SVG dimensions.",
+  "표시할 도형이 없어요. 배경 제거를 끄거나 외부 이미지와 글자를 패스로 바꿔 주세요.": "No visible shapes found. Turn off Remove solid background or convert linked images and text to paths.",
+  "SVG, PNG, WebP 파일을 사용하세요.": "Choose an SVG, PNG or WebP file.",
+  "이미지는 8 MB 이하로 선택하세요.": "Choose an image no larger than 8 MB.",
+  "이미지 형식을 확인하세요.": "Check the image format.",
+  "이미지를 읽을 수 없어요.": "Couldn't open the image.",
+  "이미지가 너무 큽니다.": "This image is too large. Try a smaller one.",
+  "글자를 입력하세요.": "Enter some text first.",
+  "잘못된 조각 데이터입니다.": "Invalid piece data.",
+  "버튼 도형을 다시 선택하세요.": "Choose a different button shape.",
+  "도형의 면적이 부족해요.": "The shape is too small to cut.",
+  "공통 조각을 찾지 못했어요. 조각 상한을 높이거나 원본 고정을 선택하세요.": "Couldn't find pieces that fit both shapes. Raise the piece limit or try Fixed source.",
+  "원본이 {0}개로 떨어져 있어요. 조각 수를 늘리거나 더 단순한 SVG를 선택해 주세요.": "The original SVG has {0} separate parts. Allow more pieces or choose a simpler SVG.",
+  "원본에 서로 떨어진 영역이 {0}개 있어요. 조각 수를 늘리거나 단순한 도형을 선택하세요.": "The starting shape has {0} separate parts. Allow more pieces or try a simpler shape.",
+  "이 윤곽에서 {0}개로 나누기 어려워요. 조각 수를 낮춰 보세요.": "Couldn't cut this outline into {0} pieces. Try fewer pieces.",
+  "빈칸에 먼저 모양을 그려 주세요.": "Draw a shape first.",
+  "글꼴을 열 수 없어요. TTF, OTF, WOFF 파일을 확인하세요.": "Couldn't load the font. Try a TTF, OTF or WOFF file.",
+  "입력 확인": "Check your input",
+  " 이전 결과를 표시하고 있어요.": " Still showing the previous result.",
+  "{0}번 버튼 · {1}": "Button {0} · {1}",
+  "버튼 주소는 https://, http://, mailto: 또는 #section 형식으로 입력하세요.": "Use a button link starting with https://, http://, mailto: or #.",
+  "현재 브라우저에서 소리를 재생할 수 없어요.": "This browser couldn't play the audio.",
+  "브라우저 소리 재생 권한을 확인해 주세요.": "Allow audio playback in your browser settings."
+}
+);
+// Bind only the original markup. Never translate a user's files, text,
+// button labels, or fonts, even when a name happens to match a UI label.
+const languageKey='flutter-inlay.lang';
+const params=new URLSearchParams(location.search);
+const languageButton=$('language');
+const initialStage=$('live').cloneNode(true);
+const staticWords=[],dynamicWords=new Map();
+function initialLanguage(){
+  let saved;
+  try{saved=localStorage.getItem(languageKey)}catch{}
+  return [params.get('lang'),saved].find(s=>s==='en'||s==='ko')||
+    (/^ko(?:-|$)/i.test(navigator.language)?'ko':'en')
+}
+function bindWords(root){
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let node=walk.nextNode();node;node=walk.nextNode()){
+    if(node.parentElement.closest('script,style,pre,[translate="no"]'))continue;
+    const source=node.data,key=source.trim();
+    if(Object.hasOwn(playerWords.en,key))staticWords.push(()=>{node.data=source.replace(key,()=>tr(key))})
+  }
+  for(const a of ['aria-label','placeholder','title','content']){
+    for(const el of root.querySelectorAll('['+a+']')){
+      const key=el.getAttribute(a);
+      if(Object.hasOwn(playerWords.en,key))staticWords.push(()=>el.setAttribute(a,tr(key)))
+    }
+  }
+}
+function setCopy(id,make){
+  dynamicWords.set(id,make);
+  $(id).textContent=make()
+}
+function messageFor(raw){
+  if(!raw||document.documentElement.lang==='ko')return raw;
+  // Keep solver messages stable across worker boundaries. Localize only at
+  // display time, keeping any file names before the last separator intact.
+  const suffix=' 이전 결과를 표시하고 있어요.';
+  if(raw.endsWith(suffix))return messageFor(raw.slice(0,-suffix.length))+tr(suffix);
+  return raw.split(' / ').map(part=>{
+    const boundary=part.lastIndexOf(' · '),tail=part.slice(boundary<0?0:boundary+3);
+    const number=tail.match(/\d+/),pattern=tail.replace(/\d+/,'{0}');
+    const msg=number&&Object.hasOwn(playerWords.en,pattern)?tr(pattern,number[0]):tr(tail);
+    if(boundary<0)return msg;
+    const prefix=part.slice(0,boundary),button=prefix.match(/^(\d+)번 버튼$/);
+    return button?tr('{0}번 버튼 · {1}',button[1],msg):prefix+' · '+msg
+  }).join(' / ')
+}
+function applyLanguage(lang,save=false){
+  document.documentElement.lang=lang;
+  if(save){
+    try{localStorage.setItem(languageKey,lang)}catch{}
+    try{
+      const url=new URL(location.href);
+      url.searchParams.set('lang',lang);
+      history.replaceState(history.state,'',url)
+    }catch{}
+  }
+  languageButton.lang=lang==='ko'?'en':'ko';
+  languageButton.textContent=lang==='ko'?'English':'한국어';
+  languageButton.title=lang==='ko'?'Switch to English':'한국어로 보기';
+  for(const node of document.querySelectorAll('.sdkLink,.sdkFooter')){
+    const url=new URL(node.href);url.searchParams.set('lang',lang);node.href=url.href
+  }
+  for(const update of staticWords)update();
+  for(const [id,make] of dynamicWords)$(id).textContent=make()
+}
+function sceneCount(n){return n===1?tr('1개 장면'):tr('{0}개 장면',n)}
+function displayName(item){
+  if(item.preset)return tr(item.label);
+  if(item.sketch)return tr('스케치 {0}',item.sketch);
+  return item.label
+}
+function showFilename(){
+  const first=originItem();
+  $('filename').textContent=first.preset||first.sketch?displayName(first)+(filename.endsWith('.svg')?'.svg':''):filename
+}
+function localizeStudio(){
+  for(const b of $('samples').children){
+    const name=tr(examples[+b.dataset.index][0]);
+    b.title=name;b.setAttribute('aria-label',name)
+  }
+  for(const [j,b] of Array.from($('picker').children).entries()){
+    const name=tr(gallery[j].label);
+    b.title=tr('{0} 추가',name);b.querySelector('span').textContent=name
+  }
+  showFilename();resolveBackground();editor();
+  if(!model)return;
+  $('count').textContent=pieceCount(model.tiles.length);
+  if(model.flow){
+    const items=[originItem(),...scenes];
+    if(ready&&items.length===model.names.length){
+      model.names=items.map(displayName);
+      $('vscore').lastModel=null;
+      for(const [i,name] of model.names.entries()){
+        const card=$('track').children[i],dot=$('dots').children[i];
+        card.title=name;card.querySelector('small').textContent=name;
+        dot.title=name;dot.setAttribute('aria-label',tr('{0} 보기',name))
+      }
+    }
+  }else if(ready){
+    refreshLinks()
+  }
+  statusUI()
+}
+bindWords(document);
+bindWords(initialStage);
+applyLanguage(initialLanguage());
+languageButton.onclick=()=>{
+  applyLanguage(document.documentElement.lang==='ko'?'en':'ko',true);
+  localizeStudio()
+};
+
+let originPreset=true,originSketch=null;
+const savedConfigs=Object.fromEntries(Object.entries(presetLists).map(([k,v])=>[k,v.map(pickConfig)]));
 let kind='music',logo=sampleLogo,filename='나비.svg',bgKey='auto',sequence=0,ready=false,logoVersion=0;
 let compiled,itemCache=new Map(),bitmaps=new WeakMap();
 let freeMode=true,scenes=[gallery.at(-1)],starter=true,editIndex=0;
@@ -17262,9 +17707,9 @@ function resolveBackground(){
   if(hex){hex.value=resolved.toUpperCase();hex.removeAttribute('aria-invalid')}
   if(label){
     const low=bgKey!=='auto'&&!['amber','mono','auto'].includes(style)&&arts.some(art=>contrastCost(art.mask,resolved).low>.2);
-    label.textContent=low?'대비 낮음':bgKey==='auto'?'자동':'직접 지정';
+    label.textContent=tr(low?'대비 낮음':bgKey==='auto'?'자동':'직접 지정');
     label.dataset.warning=String(low);
-    label.title=low?'원본과 비슷한 배경이에요. 자동을 선택하면 잘 보이는 배경으로 바뀌어요.':''
+    label.title=low?tr('원본과 비슷한 배경이에요. 자동을 선택하면 잘 보이는 배경으로 바뀌어요.'):''
   }
   return {bg:resolved,light}
 }
@@ -17278,7 +17723,10 @@ function appearance(){
 }
 function restyle(){if(model){Object.assign(model,appearance());tint()}}
 function enable(on){ready=on;$('save').disabled=$('vector').disabled=!on;window.studioReady?.()}
-function meta(){return config().map((entry,j)=>({label:entry.label.trim()||'버튼 '+(j+1),url:safeLink(entry.url)}))}
+function buttonName(entry){
+  return entry.customName||entry.raw?entry.label:tr(entry.icon)
+}
+function meta(){return config().map((entry,j)=>({label:buttonName(entry).trim()||tr('버튼 {0}',j+1),url:safeLink(entry.url)}))}
 function refreshLinks(){
   if(!ready||freeMode)return;
   try{
@@ -17288,14 +17736,14 @@ function refreshLinks(){
   }catch(e){notice(e.message);$('save').disabled=true;model.buttons.forEach((entry,j)=>{entry.url=''})}
 }
 async function assembleUI(unfold=false){
-  cancelSearch?.();const ticket=++sequence;enable(false);notice('');$('running').textContent='계산 중…';
+  cancelSearch?.();const ticket=++sequence;enable(false);notice('');setCopy('running',()=>tr('계산 중…'));
   const music=kind==='music',slots=config().length;
   try{
     const art=await pictureFor(logo,$('strip').checked);
     if(ticket!==sequence)return;
     bgArt=[art];
     $('thumb').style.setProperty('--thumb-bg',suggestedBackground(bgArt));
-    $('thumb').src=art.preview;$('filename').textContent=filename;
+    $('thumb').src=art.preview;showFilename();
     flag('samples','index',String(examples.findIndex(x=>x[1]===logo)));
     if(freeMode){await assembleSequence(art,ticket,unfold);return}
     const iconsToDraw=config().map(o=>o.raw||symbolSvg(o.icon));
@@ -17310,7 +17758,7 @@ async function assembleUI(unfold=false){
       compiled=await WebAssembly.compile(bytes)
     }
     if(ticket!==sequence)return;
-    const buttonList=config().map(o=>({label:o.label,url:''})),axis=music?'row':$('axis').value;
+    const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
     if($('method').value==='grid'){
       const input=inputBytes([art,...targets].map(x=>x.mask),slots,Number($('quality').value),Number($('block').value));
@@ -17331,44 +17779,47 @@ async function assembleUI(unfold=false){
       }
     }
     mount({...next,...appearance()});enable(true);refreshLinks();placementMode();
-    $('running').textContent=!next.outline?'Rattle · 모자이크':next.exact?'Rattle · 합동 조각':next.rigid?'Rattle · 이동과 회전':'Rattle · 윤곽 맞춤';
-    $('explain').textContent=!next.outline?'기존 격자 방식으로 잘게 나눠요.':(next.traced?'렌더링 윤곽 추출':'SVG 경로 분석')+' · '+next.original+'개 영역 → '+next.tiles.length+'조각. '+(next.exact?'같은 조각을 회전하고 옮겨 두 모양을 완성해요.':next.rigid?'목표 면적을 약 '+next.coverage+'% 덮어요. 틈이나 겹침이 생길 수 있어요.':'버튼 모양에 맞춰 각 조각의 윤곽도 변해요.');
+    setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
+    setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
+      tr(next.traced?'렌더링 윤곽 추출':'SVG 경로 분석')+' · '+(next.original===1?tr('1개 영역'):tr('{0}개 영역',next.original))+
+      ' → '+pieceCount(next.tiles.length)+'. '+(next.exact?tr('같은 조각을 회전하고 옮겨 두 모양을 완성해요.'):
+        next.rigid?tr('목표 면적을 약 {0}% 덮어요. 틈이나 겹침이 생길 수 있어요.',next.coverage):tr('버튼 모양에 맞춰 각 조각의 윤곽도 변해요.')));
     if(unfold)switchState(1)
   }catch(e){
     if(ticket!==sequence)return;
     $('live').classList.remove('loading');
-    $('running').textContent='입력 확인';notice((e.message||String(e))+(model?' 이전 결과를 표시하고 있어요.':''))
+    setCopy('running',()=>tr('입력 확인'));notice((e.message||String(e))+(model?' 이전 결과를 표시하고 있어요.':''))
   }
 }
 function el(tag,props={}){return Object.assign(document.createElement(tag),props)}
 function editor(){
   flag('types','type',kind);$('edit').replaceChildren();const music=kind==='music';
   $('custombar').hidden=music;$('plus').disabled=config().length>=5;
-  $('help').textContent=music?'로고를 펼친 뒤 가운데 버튼을 눌러 보세요. 이전 곡과 다음 곡, 재생과 일시정지가 동작해요.':'버튼 1~5개를 만들 수 있어요. 모양을 고르거나 각 버튼에 SVG를 넣어 보세요. 주소를 비우면 선택 상태만 바뀌어요.';
+  $('help').textContent=tr(music?'로고를 펼친 뒤 가운데 버튼을 눌러 보세요. 이전 곡과 다음 곡, 재생과 일시정지가 동작해요.':'버튼 1~5개를 만들 수 있어요. 모양을 고르거나 각 버튼에 SVG를 넣어 보세요. 주소를 비우면 선택 상태만 바뀌어요.');
   if(music)return;
   config().forEach((entry,j)=>{
     const row=el('div',{className:'editor'}),top=el('div'),bottom=el('div');
-    const sel=el('select');sel.setAttribute('aria-label',(j+1)+'번 버튼 모양');
-    if(entry.raw)sel.add(new Option('내 SVG','file',true,true));
-    for(const k of Object.keys(icons))sel.add(new Option(k,k,false,!entry.raw&&entry.icon===k));
-    sel.onchange=()=>{if(sel.value==='file')return;if(entry.label===entry.icon||!entry.label||entry.label===entry.filename)entry.label=sel.value;entry.icon=sel.value;entry.raw=null;editor();assembleUI(true)};
-    let file=el('input',{type:'file',accept:'.svg,image/svg+xml'}),wrap=el('label',{className:'filebtn',textContent:entry.raw?entry.filename:'SVG 넣기'});
-    wrap.title=entry.filename||'버튼에 사용할 SVG 선택';wrap.append(file);
+    const sel=el('select');sel.setAttribute('aria-label',tr('{0}번 버튼 모양',j+1));
+    if(entry.raw)sel.add(new Option(tr('내 SVG'),'file',true,true));
+    for(const k of Object.keys(icons))sel.add(new Option(tr(k),k,false,!entry.raw&&entry.icon===k));
+    sel.onchange=()=>{if(sel.value==='file')return;if(!entry.customName||!entry.label){entry.label=sel.value;entry.customName=false}entry.icon=sel.value;entry.raw=null;editor();assembleUI(true)};
+    let file=el('input',{type:'file',accept:'.svg,image/svg+xml'}),wrap=el('label',{className:'filebtn',textContent:entry.raw?entry.filename:tr('SVG 넣기')});
+    wrap.title=entry.filename||tr('버튼에 사용할 SVG 선택');wrap.append(file);
     file.onchange=async()=>{
       const choice=file.files[0];if(!choice)return;file.value='';
       const version=entry.version=1+(entry.version||0);
       try{
         const raw=await readSvg(choice);await pictureFor(raw);
         if(!config().includes(entry)||version!==entry.version||!row.isConnected)return;
-        if(entry.label===entry.icon||entry.label===entry.filename||!entry.label)entry.label=choice.name.replace(/\.svg$/i,'').slice(0,38);
+        if(!entry.customName||!entry.label)entry.label=choice.name.replace(/\.svg$/i,'').slice(0,38);
         entry.raw=raw;entry.filename=choice.name;editor();assembleUI(true)
       }catch(e){notice(e.message)}
     };
-    let del=el('button',{textContent:'×',disabled:config().length===1,title:'버튼 삭제'});
+    let del=el('button',{textContent:'×',disabled:config().length===1,title:tr('버튼 삭제')});
     del.onclick=()=>{placements.delete(kind);config().splice(j,1);editor();assembleUI(true)};
-    let name=el('input',{type:'text',value:entry.label,maxLength:40,placeholder:'예시) 홈…',autocomplete:'off'}),url=el('input',{type:'text',value:entry.url,placeholder:'https://…',autocomplete:'off',spellcheck:false,maxLength:2048});
-    name.setAttribute('aria-label',(j+1)+'번 버튼 이름');url.setAttribute('aria-label',(j+1)+'번 버튼 주소');
-    name.oninput=()=>{entry.label=name.value;refreshLinks()};
+    let name=el('input',{type:'text',value:buttonName(entry),maxLength:40,placeholder:tr('예시) 홈…'),autocomplete:'off'}),url=el('input',{type:'text',value:entry.url,placeholder:'https://…',autocomplete:'off',spellcheck:false,maxLength:2048});
+    name.setAttribute('aria-label',tr('{0}번 버튼 이름',j+1));url.setAttribute('aria-label',tr('{0}번 버튼 주소',j+1));
+    name.oninput=()=>{entry.customName=true;entry.label=name.value;refreshLinks()};
     url.oninput=()=>{entry.url=url.value;refreshLinks()};
     top.append(sel,wrap,del);bottom.append(name,url);row.append(top,bottom);$('edit').append(row)
   })
@@ -17387,7 +17838,7 @@ async function loadLogo(file){
     }
     if(token!==logoVersion)return;
     if(freeMode&&starter){starter=false;scenes=[]}
-    logo=raw;filename=file.name;$('strip').checked=false;
+    logo=raw;originPreset=false;originSketch=null;filename=file.name;$('strip').checked=false;
     await assembleUI();if(innerWidth<781)$('live').scrollIntoView({block:'nearest'})
   }catch(e){if(token===logoVersion)notice(e.message)}
 }
@@ -17409,7 +17860,7 @@ for(let ev of ['dragover','drop'])window.addEventListener(ev,e=>{
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
 for(const [i,[name,svg]] of examples.entries()){
   const b=el('button',{textContent:name});b.dataset.index=i;
-  b.onclick=()=>{logoVersion++;logo=svg;filename=name+'.svg';if($('budget').value!=='auto')$('budget').value=i===1?'12':'24';$('strip').checked=false;assembleUI()};$('samples').append(b)
+  b.onclick=()=>{logoVersion++;logo=svg;originPreset=true;originSketch=null;filename=name+'.svg';if($('budget').value!=='auto')$('budget').value=i===1?'12':'24';$('strip').checked=false;assembleUI()};$('samples').append(b)
 }
 for(let b of $('types').children)b.onclick=()=>{kind=b.dataset.type;editor();assembleUI(true)};
 for(const b of bgChoices){
@@ -17453,13 +17904,13 @@ for(let id of ['quality','block','strip','budget','goal','limit','deep'])$(id).o
 for(let id of ['palette','speed','gaps'])$(id).onchange=restyle;
 function download(data,type,ext){
   const href=URL.createObjectURL(new Blob([data],{type}));
-  let link=el('a',{href,download:'Flutter_'+filename.replace(/\.svg$/i,'').replace(/[^\w가-힣.-]/g,'_').slice(0,64)+ext});
+  let link=el('a',{href,download:'Flutter_'+$('filename').textContent.replace(/\.svg$/i,'').replace(/[^\w가-힣.-]/g,'_').slice(0,64)+ext});
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)
 }
 function widget(){
   const data=JSON.stringify({...model,surface:undefined,surfaces:undefined,colors:undefined,buttons:model.flow?[]:meta()}).replaceAll('<','\\u003c');
   const mode=$('compact').checked?' compact':'';
-  return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flutter</title><style>'+$('coreStyle').textContent+'</style></head><body class="standalone'+mode+'"><main id="live">'+liveHTML+'</main><script>\n'+$('playScript').textContent+'\nmount('+data+');\n<\/script></body></html>'
+  return '<!doctype html><html lang="'+document.documentElement.lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flutter</title><style>'+$('coreStyle').textContent+'</style></head><body class="standalone'+mode+'"><main id="live">'+initialStage.innerHTML+'</main><script>\n'+$('playScript').textContent+'\nmount('+data+');\n<\/script></body></html>'
 }
 function vector(){
   const f=n=>Number(n.toFixed(model.solid?9:4));
@@ -17533,7 +17984,7 @@ const isSolid=()=>$('method').value==='cut';
 const isRigidSolver=()=>isSolid()||isVoronoi()||$('method').value==='joint';
 let pendingStop=null,fileSerial=0,dragIndex=-1;
 const keyname=name=>name.replace(/\.(svg|png|webp)$/i,'');
-const originItem=()=>({label:keyname(filename),raw:logo,strip:$('strip').checked});
+const originItem=()=>({label:keyname(filename),preset:originPreset,sketch:originSketch,raw:logo,strip:$('strip').checked});
 function renderStatus(){
   if(!freeMode||!model?.flow)return;
   editIndex=state;
@@ -17542,12 +17993,12 @@ function renderStatus(){
   $('backward').disabled=editIndex===0;$('forward').disabled=editIndex>=scenes.length;
   $('remove').disabled=editIndex===0;
   const same=model.same[state],rigid=model.rigid;
-  $('readShape').textContent=state===0?'시작 모양':same?'이동 · 회전만':rigid?'목표 면적 약 '+model.coverage[state]+'%':'윤곽 맞춤';
+  $('readShape').textContent=state===0?tr('시작 모양'):same?tr('이동 · 회전만'):rigid?tr('목표 면적 약 {0}%',model.coverage[state]):tr('윤곽 맞춤');
   if(model.metrics){
     const m=model.metrics[state],pct=v=>v.toFixed(model.solid?3:2)+'%';
-    $('readShape').textContent='일치율 '+pct(m.iou);
-    $('accuracy').title='IoU '+m.iou.toFixed(10)+'% · 겹침 '+m.overlap.toFixed(10)+'%';
-    $('accuracy').textContent='누락 '+pct(m.miss)+' · 돌출 '+pct(m.spill)+' · 겹침 '+(m.overlap<.001?'0.001% 미만':m.overlap.toFixed(3)+'%');
+    $('readShape').textContent=tr('일치율 {0}',pct(m.iou));
+    $('accuracy').title='IoU '+m.iou.toFixed(10)+'% · '+tr('겹침')+' '+m.overlap.toFixed(10)+'%';
+    $('accuracy').textContent=tr('누락')+' '+pct(m.miss)+' · '+tr('돌출')+' '+pct(m.spill)+' · '+tr('겹침')+' '+(m.overlap<.001?tr('0.001% 미만'):m.overlap.toFixed(3)+'%');
     if(model.solver){
       const box=$('vscore');
       if(box.lastModel===model){Array.from(box.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state)))}
@@ -17574,8 +18025,8 @@ function choose(k){
 function makeStrip(items,arts){
   $('track').replaceChildren();
   items.forEach((entry,i)=>{
-    const b=el('button',{draggable:true,type:'button',title:entry.label});
-    b.append(el('span',{textContent:String(i+1).padStart(2,'0')}),el('img',{src:arts[i].preview,width:50,height:48,alt:'',draggable:false}),el('small',{textContent:entry.label}));
+    const b=el('button',{draggable:true,type:'button',title:displayName(entry)});
+    b.append(el('span',{textContent:String(i+1).padStart(2,'0')}),el('img',{src:arts[i].preview,width:50,height:48,alt:'',draggable:false}),el('small',{textContent:displayName(entry)}));
     b.querySelector('img').style.setProperty('--thumb-bg',suggestedBackground([arts[i]]));
     b.onclick=()=>choose(i);
     b.ondragstart=e=>{b.setAttribute('aria-grabbed','true');dragIndex=i;e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move'};
@@ -17584,7 +18035,7 @@ function makeStrip(items,arts){
     b.ondragend=()=>{b.removeAttribute('aria-grabbed');dragIndex=-1;document.body.classList.remove('over')};
     $('track').append(b)
   });
-  $('guide').textContent=starter?'첫 모양을 추가하면 목표 예제가 교체돼요.':'카드를 누르면 해당 모양으로 이동해요. 드래그하거나 화살표로 순서를 바꿔 보세요.';
+  setCopy('guide',()=>tr(starter?'첫 모양을 추가하면 목표 예제가 교체돼요.':'카드를 누르면 해당 모양으로 이동해요. 드래그하거나 화살표로 순서를 바꿔 보세요.'));
 }
 async function assembleSequence(art,ticket,unfold){
   const items=[originItem(),...scenes];
@@ -17603,7 +18054,7 @@ async function assembleSequence(art,ticket,unfold){
     const config=isSolid()?{exactCut:true,n,auto:$('budget').value==='auto'}:isVoronoi()?{k:Number($('limit').value),strict:$('method').value==='voronoi',tries:(arts.length>2?12:36)*($('deep').checked?3:1)}:Number($('goal').value);
     next=await buildJoint(compiled,arts,items.map(i=>i.label),config,async(count,f)=>{
       if(ticket!==sequence)throw Error('이전 계산 중단');
-      $('running').textContent='공통 조각 탐색 · '+Math.min(99,Math.floor(f*100))+'% · '+count+'조각';
+      setCopy('running',()=>tr('공통 조각 탐색')+' · '+Math.min(99,Math.floor(f*100))+'% · '+pieceCount(count));
       await new Promise(r=>setTimeout(r,0));
       if(ticket!==sequence)throw Error('이전 계산 중단')
     });
@@ -17619,30 +18070,31 @@ async function assembleSequence(art,ticket,unfold){
   const auto=$('autoFlow').checked&&items.length>1;
   stage.classList.remove('placing');
   bgArt=arts;
-  mount({...next,...appearance(),auto,hover:$('hoverFlow').checked,hold:Number($('hold').value)});
+  mount({...next,names:items.map(displayName),...appearance(),auto,hover:$('hoverFlow').checked,hold:Number($('hold').value)});
   enable(true);
-  $('running').textContent='Rattle · '+items.length+'개 장면';
-  $('explain').textContent='처음부터 끝까지 '+n+'조각을 사용해요. '+(items.length===1?'다음 모양을 추가하세요.':next.exact?'모든 장면이 이동과 회전만으로 맞아요.':pure?'조각의 모양을 고정하므로 틈이나 겹침이 생길 수 있어요.':'딱 맞는 조각은 회전하고 이동해요. 다른 모양은 윤곽도 바뀌어요.');
-  if(next.metrics&&!next.solver){
-    const low=Math.min(...next.metrics.map(m=>m.iou));
-    $('explain').textContent=next.tiles.length+'조각 · 최저 일치율 '+low.toFixed(2)+'%'+(low+.001<next.goal*100?' · 목표 미달':'')+(items.length===1?' · 다음 모양을 추가하세요.':'')
-  }
-  if(next.solid){
-    $('running').textContent='Rattle · '+(next.goal.auto?'자동 · ':'')+next.tiles.length+'조각';
-    $('explain').textContent=next.tiles.length+'개 조각 · 이동과 회전만'+(next.metrics.length<2?' · 목표 모양을 추가해 보세요.':next.exact?' · 추출 윤곽 기준':' · 목표와 다른 부분은 입력 윤곽선을 켜서 비교하세요.');
-  }else if(next.solver){
-    const kind={graph:'Voronoi · 공유 경계',weld:'공통 영역 · 경계 보완',core:'공통 영역',exact:'합동 조각'}[next.solver];
-    $('running').textContent='Rattle · '+kind;
-    $('explain').textContent=next.tiles.length+'조각 · '+kind+' · 이동과 회전만';
-    const graph=next.solver==='graph',exact=next.solver==='exact';
-    $('explain').textContent+=graph?' · 이음새 일치':exact?'':next.goal.strict?' · 밀착 해를 찾지 못해 공통 영역을 사용했어요. 틈이 남을 수 있어요.':' · 틈이 남을 수 있어요.';
-    if(next.goal.k&&next.tiles.length>next.goal.k)$('explain').textContent+=' 분리된 원본 영역 수가 상한을 넘어요.'
-  }
+  const count=next.tiles.length;
+  const solverName=()=>tr({graph:'Voronoi · 공유 경계',weld:'공통 영역 · 경계 보완',core:'공통 영역',exact:'합동 조각'}[next.solver]);
+  setCopy('running',()=>'Rattle · '+(next.solid?(next.goal.auto?tr('자동')+' · ':'')+pieceCount(count):next.solver?solverName():sceneCount(items.length)));
+  setCopy('explain',()=>{
+    if(next.solid)return [pieceCount(count),tr('이동 · 회전만'),tr(next.metrics.length<2?'목표 모양을 추가해 보세요.':next.exact?'추출 윤곽 기준':'목표와 다른 부분은 입력 윤곽선을 켜서 비교하세요.')].join(' · ');
+    if(next.solver){
+      const parts=[pieceCount(count),solverName(),tr('이동 · 회전만')];
+      if(next.solver==='graph')parts.push(tr('이음새 일치'));
+      else if(next.solver!=='exact')parts.push(tr(next.goal.strict?'밀착 해를 찾지 못해 공통 영역을 사용했어요. 틈이 남을 수 있어요.':'틈이 남을 수 있어요.'));
+      if(next.goal.k&&count>next.goal.k)parts.push(tr('분리된 원본 영역 수가 상한을 넘어요.'));
+      return parts.join(' · ')
+    }
+    if(next.metrics){
+      const low=Math.min(...next.metrics.map(m=>m.iou));
+      return pieceCount(count)+' · '+tr('최저 일치율')+' '+low.toFixed(2)+'%'+(low+.001<next.goal*100?' · '+tr('목표 미달'):'')+(items.length===1?' · '+tr('다음 모양을 추가하세요.'):'')
+    }
+    return tr('처음부터 끝까지 {0}조각을 사용해요.',n)+' '+tr(items.length===1?'다음 모양을 추가하세요.':next.exact?'모든 장면이 이동과 회전만으로 맞아요.':pure?'조각의 모양을 고정하므로 틈이나 겹침이 생길 수 있어요.':'딱 맞는 조각은 회전하고 이동해요. 다른 모양은 윤곽도 바뀌어요.')
+  });
   if(goal>0&&items.length>1)jump(Math.min(items.length-1,goal),$('addWord').disabled);
   renderStatus()
 }
 function setOrigin(entry){
-  ++logoVersion;logo=entry.raw;
+  ++logoVersion;logo=entry.raw;originPreset=entry.preset;originSketch=entry.sketch;
   filename=entry.label+(typeof entry.raw==='string'?'.svg':'');
   $('strip').checked=!!entry.strip
 }
@@ -17661,26 +18113,34 @@ $('forward').onclick=()=>moveCard(editIndex,editIndex+1);
 $('remove').onclick=()=>{if(!editIndex)return;scenes.splice(editIndex-1,1);starter=false;rebuild(Math.min(editIndex,scenes.length))};
 $('wipe').onclick=()=>{fileSerial++;starter=false;scenes=[];rebuild()};
 $('spark').onclick=()=>{
-  fileSerial++;starter=true;scenes=[gallery.at(-1)];setOrigin({label:'나비',raw:sampleLogo});
+  fileSerial++;starter=true;scenes=[gallery.at(-1)];setOrigin({label:'나비',preset:true,raw:sampleLogo});
   $('method').value='cut';$('budget').value='auto';$('palette').value='fixed';$('gaps').checked=false;$('autoFlow').checked=true;methodUI();rebuild()
 };
 $('tryStar').onclick=()=>{
-  fileSerial++;starter=true;scenes=[gallery[2]];setOrigin({label:'나비',raw:sampleLogo});
+  fileSerial++;starter=true;scenes=[gallery[2]];setOrigin({label:'나비',preset:true,raw:sampleLogo});
   $('method').value='cut';$('budget').value='auto';$('palette').value='fixed';$('limit').value='0';$('gaps').checked=false;$('autoFlow').checked=true;methodUI();rebuild()
 };
 $('blockSpring').onclick=()=>{
-  ++fileSerial;starter=true;scenes=[{label:'봄 · 조각체',raw:foldedType.spring}];
-  setOrigin({label:'나비',raw:foldedType.logo});$('method').value='cut';$('budget').value='auto';$('palette').value='fixed';
+  ++fileSerial;starter=true;scenes=[{label:'봄 · 조각체',preset:true,raw:foldedType.spring}];
+  setOrigin({label:'나비',preset:true,raw:foldedType.logo});$('method').value='cut';$('budget').value='auto';$('palette').value='fixed';
   $('gaps').checked=false;$('autoFlow').checked=true;methodUI();rebuild()
 };
+// Use the traced outline from the demo so this example also works on
+// devices without Hangul fonts. The normal Text panel uses the user's font.
+function springExample(){
+  const outline='M548 665H73V436H548ZM170 514V587H451V514Z'+
+    'M177 58H446V0H544V261H359V314H622V393H0V314H262V261H80V0H177Z'+
+    'M178 132V184H446V132Z';
+  return {label:'봄',preset:true,raw:shape(outline,'#ffd093','0 0 1000 1000')}
+}
 $('spring').onclick=()=>{
-  ++fileSerial;starter=false;scenes=[{label:'봄',raw:wordArt('봄','sans')}];
-  setOrigin({label:'나비',raw:sampleLogo});$('method').value='cut';$('budget').value='auto';$('palette').value='fixed';
+  ++fileSerial;starter=false;scenes=[springExample()];
+  setOrigin({label:'나비',preset:true,raw:sampleLogo});$('method').value='cut';$('budget').value='auto';$('palette').value='fixed';
   $('gaps').checked=false;$('autoFlow').checked=true;methodUI();rebuild()
 };
 $('demoFlow').onclick=()=>{
   $('gaps').checked=false;
-  fileSerial++;starter=true;scenes=gallery.slice(0,2);setOrigin({label:'나비',raw:sampleLogo});$('budget').value='auto';
+  fileSerial++;starter=true;scenes=gallery.slice(0,2);setOrigin({label:'나비',preset:true,raw:sampleLogo});$('budget').value='auto';
   $('method').value='cut';$('palette').value='fixed';methodUI();$('autoFlow').checked=true;rebuild()
 };
 async function validateEntry(entry){
@@ -17698,7 +18158,7 @@ async function importScenes(files,replace=false,swapIndex=null){
   const serial=++fileSerial;
   if(!files.length)return;
   if(model?.flow){clearTimeout(timerID);looping=false}
-  $('running').textContent='모양을 읽고 있어요…';
+  setCopy('running',()=>tr('모양을 읽고 있어요…'));
   const results=[],errors=[];
   for(const f of files){
     if(serial!==fileSerial)return;
@@ -17716,7 +18176,7 @@ async function importScenes(files,replace=false,swapIndex=null){
       setOrigin(results.shift());starter=false;scenes=results;await rebuild()
     }else await appendScenes(results)
   }
-  if(!results.length){$('running').textContent='입력 확인';if(model?.flow)flowHUD()}
+  if(!results.length){setCopy('running',()=>tr('입력 확인'));if(model?.flow)flowHUD()}
   if(errors.length)notice(errors.join(' / '))
 }
 $('append').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';importScenes(files)};
@@ -17725,8 +18185,8 @@ $('swapLabel').addEventListener('click',()=>playFlow(false));
 async function addLetters(e){
   e?.preventDefault();
   if($('addWord').disabled)return;
-  const id=++fileSerial,txt=$('wordStatus');
-  $('addWord').disabled=true;txt.textContent='글자 윤곽을 읽고 있어요…';
+  const id=++fileSerial;
+  $('addWord').disabled=true;setCopy('wordStatus',()=>tr('글자 윤곽을 읽고 있어요…'));
   notice('');
   try{
     const word=$('letters').value.trim();
@@ -17737,14 +18197,14 @@ async function addLetters(e){
     for(let s of words)entries.push(await validateEntry({label:s,raw:wordArt(s,$('typeface').value)}));
     if(id!==fileSerial||!freeMode)return;
     $('autoFlow').checked=false;playFlow(false);
-    txt.textContent='조각을 맞추고 있어요…';
+    setCopy('wordStatus',()=>tr('조각을 맞추고 있어요…'));
     await appendScenes(entries);
     if(id!==fileSerial)return;
-    if(!ready){txt.textContent=$('notice').textContent;return}
+    if(!ready){setCopy('wordStatus',dynamicWords.get('notice'));return}
 
-    txt.textContent='“'+word+'” 추가 완료 · '+entries.length+'개 장면';
+    const total=entries.length;setCopy('wordStatus',()=>tr('“{0}” 추가 완료 · {1}',word,sceneCount(total)));
     if($('letters').value.trim()===word)$('letters').value='';
-  }catch(e){txt.textContent=e.message;notice(e.message)}
+  }catch(e){setCopy('wordStatus',()=>messageFor(e.message));notice(e.message)}
   finally{$('addWord').disabled=false}
 }
 $('wordForm').onsubmit=addLetters;
@@ -17768,8 +18228,8 @@ for(let button of $('inputTabs').children){
   }
 }
 for(const item of gallery){
-  const b=el('button',{type:'button',title:item.label+' 추가'});
-  b.append(el('img',{src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.raw),width:42,height:32,alt:''}),el('span',{textContent:item.label}));
+  const b=el('button',{type:'button',title:tr('{0} 추가',displayName(item))});
+  b.append(el('img',{src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.raw),width:42,height:32,alt:''}),el('span',{textContent:displayName(item)}));
   b.onclick=async()=>{try{await appendScenes([await validateEntry(item)])}catch(e){notice(e.message)}};
   $('picker').append(b)
 }
@@ -17799,19 +18259,18 @@ $('addSketch').onclick=async()=>{
   const surface=document.createElement('canvas');surface.width=pad.width;surface.height=pad.height;
   surface.getContext('2d').drawImage(pad,0,0);
   try{
-    await appendScenes([await validateEntry({label:'스케치 '+(++sketchID),raw:{surface}})]);
+    await appendScenes([await validateEntry({label:'스케치 '+(++sketchID),sketch:sketchID,raw:{surface}})]);
     strokes.length=0;drawPad()
   }catch(e){notice(e.message)}
 };
 $('trace').onchange=()=>paint();
 function methodUI(){
   const grid=$('method').value==='grid',joint=isRigidSolver();
-  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid();$('budgetName').textContent='조각 수';
+  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid();
   $('jointstats').hidden=!joint;$('jointopts').hidden=$('method').value!=='joint';
   $('vopts').hidden=!isVoronoi();$('vtools').hidden=!isVoronoi()&&!isSolid();
   $('deep').parentNode.hidden=isSolid();
-  const note=$('methodNote');note.orig??=note.textContent;
-  note.textContent=isSolid()?'자동은 모든 윤곽을 채우는 배치 중 조각이 적은 쪽을 골라요. 곡선과 글자는 더 잘게 나뉠 수 있어요. 개수를 직접 지정하면 오차가 생길 수 있어요.':note.orig;
+  setCopy('methodNote',()=>tr(isSolid()?'자동은 모든 윤곽을 채우는 배치 중 조각이 적은 쪽을 골라요. 곡선과 글자는 더 잘게 나뉠 수 있어요. 개수를 직접 지정하면 오차가 생길 수 있어요.':'같은 조각을 이동하고 회전해요. 이음새를 맞추면서 두 윤곽이 조금 달라질 수 있어요. 글자가 흐트러지면 자동 비교를 선택하세요.'));
   const opt=$('budget').querySelector('[value="auto"]');
   if(isSolid()&&opt.hidden)$('budget').value='auto';
   opt.hidden=!isSolid();
@@ -17842,7 +18301,10 @@ $('hoverFlow').onchange=()=>{if(model?.flow)model.hover=$('hoverFlow').checked};
 $('hold').onchange=()=>{if(model?.flow){model.hold=Number($('hold').value);queueNext()}};
 window.addEventListener('pagehide',()=>{workerIdle?.terminate();workerIdle=null});
 warmSolid();
-setMode('forms')
+if(params.get('demo')==='spring'){
+  scenes=[springExample()];starter=false
+}
+setMode('forms');
 let faceID=0;
 $('fontFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;e.target.value='';
@@ -17958,7 +18420,7 @@ function animatedSvg(){
   }
   for(const b of $('samples').children){
     const [name,svg]=examples[+b.dataset.index];
-    b.setAttribute('aria-label',name);b.title=name;
+    b.setAttribute('aria-label',tr(name));b.title=tr(name);
     const pic=document.createElement('img');pic.width=30;pic.height=25;pic.alt='';
     pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     b.replaceChildren(pic)
@@ -17973,13 +18435,13 @@ function animatedSvg(){
   const toast=$('toast');
   let timeout;
   function message(s){
-    clearTimeout(timeout);toast.textContent=s;toast.hidden=false;
+    clearTimeout(timeout);setCopy('toast',()=>messageFor(s));toast.hidden=false;
     timeout=setTimeout(()=>{toast.hidden=true},2800)
   }
   function toggleZoom(){
     const z=document.body.classList.toggle('zoom'),btn=$('expand');
     btn.setAttribute('aria-pressed',String(z));
-    btn.title=z?'확대 종료 (Esc)':'미리보기 확대';
+    btn.title=tr(z?'확대 종료 (Esc)':'미리보기 확대');
     btn.setAttribute('aria-label',btn.title);
     for(let n of document.querySelectorAll('header,aside,footer,#forms,.skip'))n.inert=z;
     if(model){
@@ -18017,7 +18479,7 @@ function animatedSvg(){
   window.studioReady=()=>{
     const can=!!(ready&&model?.flow&&model.solid&&model.names.length>1);
     $('animated').disabled=!can;
-    $('exportHelp').textContent=can?'SVG에 원본 무늬를 PNG로 포함할 수 있어요.':'애니메이션 SVG는 자유 변신에서 이동과 회전을 선택하고 모양을 2개 이상 넣어 주세요.';
+    setCopy('exportHelp',()=>tr(can?'SVG에 원본 무늬를 PNG로 포함할 수 있어요.':'애니메이션 SVG는 자유 변신에서 이동과 회전을 선택하고 모양을 2개 이상 넣어 주세요.'));
     if(!ready||!model?.flow)return;
     const now=snapshot();
     if(last&&!applying&&!same(now,last)){

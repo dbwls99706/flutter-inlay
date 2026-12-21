@@ -178,12 +178,12 @@ function flowHUD(){
   const n=model.names.length;
   $('spread').hidden=!model.solid||n<2;
   const open=!isMoving&&Math.abs(currentStop%1-.36)<.0001;
-  $('spread').setAttribute('aria-pressed',String(open));$('spread').textContent=open?'이어 조립':'펼쳐 보기';
+  $('spread').setAttribute('aria-pressed',String(open));$('spread').textContent=open?tr('이어 조립'):tr('펼쳐 보기');
   $('phase').textContent=String(state+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');
   $('feed').textContent=model.names[state];
-  $('start').hidden=false;$('start').disabled=false;$('start').setAttribute('aria-label','다음 모양으로 변신');
+  $('start').hidden=false;$('start').disabled=false;$('start').setAttribute('aria-label',tr('다음 모양으로 변신'));
   $('playbar').hidden=true;$('targetBtns').hidden=true;
-  $('cycle').textContent=looping?'자동 재생 끄기':'자동 재생';$('cycle').setAttribute('aria-pressed',String(looping));
+  $('cycle').textContent=looping?tr('자동 재생 끄기'):tr('자동 재생');$('cycle').setAttribute('aria-pressed',String(looping));
   $('timeline').max=(n-1)*1000;
   for(let [j,b] of Array.from($('dots').children).entries())b.setAttribute('aria-current',String(j===state));
   if(typeof renderStatus==='function')renderStatus()
@@ -233,7 +233,7 @@ function seekFlow(progress){
 function resetFlow(){
   clearTimeout(timerID);looping=false;shuttle=null;inks=[];lines=[];mixInk=[];pigments=[];
   $('live').classList.toggle('flow',!!model.flow);$('dots').replaceChildren();
-  $('start').setAttribute('aria-label','로고를 펼쳐 버튼으로 만들기');
+  $('start').setAttribute('aria-label',tr('로고를 펼쳐 버튼으로 만들기'));
   if(!model.flow){$('spread').hidden=true;return}
   const current=model;
   for(let [k,shot] of model.shots.entries()){
@@ -243,7 +243,7 @@ function resetFlow(){
       im.onload=()=>{if(model===current){inks[k]=im;paint()}};
       im.src=shot.url
     }
-    const b=document.createElement('button');b.type='button';b.title=model.names[k];b.setAttribute('aria-label',model.names[k]+' 보기');b.onclick=()=>jump(k);
+    const b=document.createElement('button');b.type='button';b.title=model.names[k];b.setAttribute('aria-label',tr('{0} 보기',model.names[k]));b.onclick=()=>jump(k);
     $('dots').appendChild(b)
   }
   setStill(0);positionBar();

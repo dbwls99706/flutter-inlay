@@ -3,7 +3,7 @@ const isSolid=()=>$('method').value==='cut';
 const isRigidSolver=()=>isSolid()||isVoronoi()||$('method').value==='joint';
 let pendingStop=null,fileSerial=0,dragIndex=-1;
 const keyname=name=>name.replace(/\.(svg|png|webp)$/i,'');
-const originItem=()=>({label:keyname(filename),raw:logo,strip:$('strip').checked});
+const originItem=()=>({label:keyname(filename),preset:originPreset,sketch:originSketch,raw:logo,strip:$('strip').checked});
 function renderStatus(){
   if(!freeMode||!model?.flow)return;
   editIndex=state;
@@ -12,12 +12,12 @@ function renderStatus(){
   $('backward').disabled=editIndex===0;$('forward').disabled=editIndex>=scenes.length;
   $('remove').disabled=editIndex===0;
   const same=model.same[state],rigid=model.rigid;
-  $('readShape').textContent=state===0?'시작 모양':same?'이동 · 회전만':rigid?'목표 면적 약 '+model.coverage[state]+'%':'윤곽 맞춤';
+  $('readShape').textContent=state===0?tr('시작 모양'):same?tr('이동 · 회전만'):rigid?tr('목표 면적 약 {0}%',model.coverage[state]):tr('윤곽 맞춤');
   if(model.metrics){
     const m=model.metrics[state],pct=v=>v.toFixed(model.solid?3:2)+'%';
-    $('readShape').textContent='일치율 '+pct(m.iou);
-    $('accuracy').title='IoU '+m.iou.toFixed(10)+'% · 겹침 '+m.overlap.toFixed(10)+'%';
-    $('accuracy').textContent='누락 '+pct(m.miss)+' · 돌출 '+pct(m.spill)+' · 겹침 '+(m.overlap<.001?'0.001% 미만':m.overlap.toFixed(3)+'%');
+    $('readShape').textContent=tr('일치율 {0}',pct(m.iou));
+    $('accuracy').title='IoU '+m.iou.toFixed(10)+'% · '+tr('겹침')+' '+m.overlap.toFixed(10)+'%';
+    $('accuracy').textContent=tr('누락')+' '+pct(m.miss)+' · '+tr('돌출')+' '+pct(m.spill)+' · '+tr('겹침')+' '+(m.overlap<.001?tr('0.001% 미만'):m.overlap.toFixed(3)+'%');
     if(model.solver){
       const box=$('vscore');
       if(box.lastModel===model){Array.from(box.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===state)))}
@@ -44,8 +44,8 @@ function choose(k){
 function makeStrip(items,arts){
   $('track').replaceChildren();
   items.forEach((entry,i)=>{
-    const b=el('button',{draggable:true,type:'button',title:entry.label});
-    b.append(el('span',{textContent:String(i+1).padStart(2,'0')}),el('img',{src:arts[i].preview,width:50,height:48,alt:'',draggable:false}),el('small',{textContent:entry.label}));
+    const b=el('button',{draggable:true,type:'button',title:displayName(entry)});
+    b.append(el('span',{textContent:String(i+1).padStart(2,'0')}),el('img',{src:arts[i].preview,width:50,height:48,alt:'',draggable:false}),el('small',{textContent:displayName(entry)}));
     b.querySelector('img').style.setProperty('--thumb-bg',suggestedBackground([arts[i]]));
     b.onclick=()=>choose(i);
     b.ondragstart=e=>{b.setAttribute('aria-grabbed','true');dragIndex=i;e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move'};
@@ -54,7 +54,7 @@ function makeStrip(items,arts){
     b.ondragend=()=>{b.removeAttribute('aria-grabbed');dragIndex=-1;document.body.classList.remove('over')};
     $('track').append(b)
   });
-  $('guide').textContent=starter?'첫 모양을 추가하면 목표 예제가 교체돼요.':'카드를 누르면 해당 모양으로 이동해요. 드래그하거나 화살표로 순서를 바꿔 보세요.';
+  setCopy('guide',()=>tr(starter?'첫 모양을 추가하면 목표 예제가 교체돼요.':'카드를 누르면 해당 모양으로 이동해요. 드래그하거나 화살표로 순서를 바꿔 보세요.'));
 }
 async function assembleSequence(art,ticket,unfold){
   const items=[originItem(),...scenes];
@@ -73,7 +73,7 @@ async function assembleSequence(art,ticket,unfold){
     const config=isSolid()?{exactCut:true,n,auto:$('budget').value==='auto'}:isVoronoi()?{k:Number($('limit').value),strict:$('method').value==='voronoi',tries:(arts.length>2?12:36)*($('deep').checked?3:1)}:Number($('goal').value);
     next=await buildJoint(compiled,arts,items.map(i=>i.label),config,async(count,f)=>{
       if(ticket!==sequence)throw Error('이전 계산 중단');
-      $('running').textContent='공통 조각 탐색 · '+Math.min(99,Math.floor(f*100))+'% · '+count+'조각';
+      setCopy('running',()=>tr('공통 조각 탐색')+' · '+Math.min(99,Math.floor(f*100))+'% · '+pieceCount(count));
       await new Promise(r=>setTimeout(r,0));
       if(ticket!==sequence)throw Error('이전 계산 중단')
     });
@@ -89,30 +89,31 @@ async function assembleSequence(art,ticket,unfold){
   const auto=$('autoFlow').checked&&items.length>1;
   stage.classList.remove('placing');
   bgArt=arts;
-  mount({...next,...appearance(),auto,hover:$('hoverFlow').checked,hold:Number($('hold').value)});
+  mount({...next,names:items.map(displayName),...appearance(),auto,hover:$('hoverFlow').checked,hold:Number($('hold').value)});
   enable(true);
-  $('running').textContent='Rattle · '+items.length+'개 장면';
-  $('explain').textContent='처음부터 끝까지 '+n+'조각을 사용해요. '+(items.length===1?'다음 모양을 추가하세요.':next.exact?'모든 장면이 이동과 회전만으로 맞아요.':pure?'조각의 모양을 고정하므로 틈이나 겹침이 생길 수 있어요.':'딱 맞는 조각은 회전하고 이동해요. 다른 모양은 윤곽도 바뀌어요.');
-  if(next.metrics&&!next.solver){
-    const low=Math.min(...next.metrics.map(m=>m.iou));
-    $('explain').textContent=next.tiles.length+'조각 · 최저 일치율 '+low.toFixed(2)+'%'+(low+.001<next.goal*100?' · 목표 미달':'')+(items.length===1?' · 다음 모양을 추가하세요.':'')
-  }
-  if(next.solid){
-    $('running').textContent='Rattle · '+(next.goal.auto?'자동 · ':'')+next.tiles.length+'조각';
-    $('explain').textContent=next.tiles.length+'개 조각 · 이동과 회전만'+(next.metrics.length<2?' · 목표 모양을 추가해 보세요.':next.exact?' · 추출 윤곽 기준':' · 목표와 다른 부분은 입력 윤곽선을 켜서 비교하세요.');
-  }else if(next.solver){
-    const kind={graph:'Voronoi · 공유 경계',weld:'공통 영역 · 경계 보완',core:'공통 영역',exact:'합동 조각'}[next.solver];
-    $('running').textContent='Rattle · '+kind;
-    $('explain').textContent=next.tiles.length+'조각 · '+kind+' · 이동과 회전만';
-    const graph=next.solver==='graph',exact=next.solver==='exact';
-    $('explain').textContent+=graph?' · 이음새 일치':exact?'':next.goal.strict?' · 밀착 해를 찾지 못해 공통 영역을 사용했어요. 틈이 남을 수 있어요.':' · 틈이 남을 수 있어요.';
-    if(next.goal.k&&next.tiles.length>next.goal.k)$('explain').textContent+=' 분리된 원본 영역 수가 상한을 넘어요.'
-  }
+  const count=next.tiles.length;
+  const solverName=()=>tr({graph:'Voronoi · 공유 경계',weld:'공통 영역 · 경계 보완',core:'공통 영역',exact:'합동 조각'}[next.solver]);
+  setCopy('running',()=>'Rattle · '+(next.solid?(next.goal.auto?tr('자동')+' · ':'')+pieceCount(count):next.solver?solverName():sceneCount(items.length)));
+  setCopy('explain',()=>{
+    if(next.solid)return [pieceCount(count),tr('이동 · 회전만'),tr(next.metrics.length<2?'목표 모양을 추가해 보세요.':next.exact?'추출 윤곽 기준':'목표와 다른 부분은 입력 윤곽선을 켜서 비교하세요.')].join(' · ');
+    if(next.solver){
+      const parts=[pieceCount(count),solverName(),tr('이동 · 회전만')];
+      if(next.solver==='graph')parts.push(tr('이음새 일치'));
+      else if(next.solver!=='exact')parts.push(tr(next.goal.strict?'밀착 해를 찾지 못해 공통 영역을 사용했어요. 틈이 남을 수 있어요.':'틈이 남을 수 있어요.'));
+      if(next.goal.k&&count>next.goal.k)parts.push(tr('분리된 원본 영역 수가 상한을 넘어요.'));
+      return parts.join(' · ')
+    }
+    if(next.metrics){
+      const low=Math.min(...next.metrics.map(m=>m.iou));
+      return pieceCount(count)+' · '+tr('최저 일치율')+' '+low.toFixed(2)+'%'+(low+.001<next.goal*100?' · '+tr('목표 미달'):'')+(items.length===1?' · '+tr('다음 모양을 추가하세요.'):'')
+    }
+    return tr('처음부터 끝까지 {0}조각을 사용해요.',n)+' '+tr(items.length===1?'다음 모양을 추가하세요.':next.exact?'모든 장면이 이동과 회전만으로 맞아요.':pure?'조각의 모양을 고정하므로 틈이나 겹침이 생길 수 있어요.':'딱 맞는 조각은 회전하고 이동해요. 다른 모양은 윤곽도 바뀌어요.')
+  });
   if(goal>0&&items.length>1)jump(Math.min(items.length-1,goal),$('addWord').disabled);
   renderStatus()
 }
 function setOrigin(entry){
-  ++logoVersion;logo=entry.raw;
+  ++logoVersion;logo=entry.raw;originPreset=entry.preset;originSketch=entry.sketch;
   filename=entry.label+(typeof entry.raw==='string'?'.svg':'');
   $('strip').checked=!!entry.strip
 }
@@ -131,26 +132,34 @@ $('forward').onclick=()=>moveCard(editIndex,editIndex+1);
 $('remove').onclick=()=>{if(!editIndex)return;scenes.splice(editIndex-1,1);starter=false;rebuild(Math.min(editIndex,scenes.length))};
 $('wipe').onclick=()=>{fileSerial++;starter=false;scenes=[];rebuild()};
 $('spark').onclick=()=>{
-  fileSerial++;starter=true;scenes=[gallery.at(-1)];setOrigin({label:'나비',raw:sampleLogo});
+  fileSerial++;starter=true;scenes=[gallery.at(-1)];setOrigin({label:'나비',preset:true,raw:sampleLogo});
   $('method').value='cut';$('budget').value='auto';$('palette').value='fixed';$('gaps').checked=false;$('autoFlow').checked=true;methodUI();rebuild()
 };
 $('tryStar').onclick=()=>{
-  fileSerial++;starter=true;scenes=[gallery[2]];setOrigin({label:'나비',raw:sampleLogo});
+  fileSerial++;starter=true;scenes=[gallery[2]];setOrigin({label:'나비',preset:true,raw:sampleLogo});
   $('method').value='cut';$('budget').value='auto';$('palette').value='fixed';$('limit').value='0';$('gaps').checked=false;$('autoFlow').checked=true;methodUI();rebuild()
 };
 $('blockSpring').onclick=()=>{
-  ++fileSerial;starter=true;scenes=[{label:'봄 · 조각체',raw:foldedType.spring}];
-  setOrigin({label:'나비',raw:foldedType.logo});$('method').value='cut';$('budget').value='auto';$('palette').value='fixed';
+  ++fileSerial;starter=true;scenes=[{label:'봄 · 조각체',preset:true,raw:foldedType.spring}];
+  setOrigin({label:'나비',preset:true,raw:foldedType.logo});$('method').value='cut';$('budget').value='auto';$('palette').value='fixed';
   $('gaps').checked=false;$('autoFlow').checked=true;methodUI();rebuild()
 };
+// Use the traced outline from the demo so this example also works on
+// devices without Hangul fonts. The normal Text panel uses the user's font.
+function springExample(){
+  const outline='M548 665H73V436H548ZM170 514V587H451V514Z'+
+    'M177 58H446V0H544V261H359V314H622V393H0V314H262V261H80V0H177Z'+
+    'M178 132V184H446V132Z';
+  return {label:'봄',preset:true,raw:shape(outline,'#ffd093','0 0 1000 1000')}
+}
 $('spring').onclick=()=>{
-  ++fileSerial;starter=false;scenes=[{label:'봄',raw:wordArt('봄','sans')}];
-  setOrigin({label:'나비',raw:sampleLogo});$('method').value='cut';$('budget').value='auto';$('palette').value='fixed';
+  ++fileSerial;starter=false;scenes=[springExample()];
+  setOrigin({label:'나비',preset:true,raw:sampleLogo});$('method').value='cut';$('budget').value='auto';$('palette').value='fixed';
   $('gaps').checked=false;$('autoFlow').checked=true;methodUI();rebuild()
 };
 $('demoFlow').onclick=()=>{
   $('gaps').checked=false;
-  fileSerial++;starter=true;scenes=gallery.slice(0,2);setOrigin({label:'나비',raw:sampleLogo});$('budget').value='auto';
+  fileSerial++;starter=true;scenes=gallery.slice(0,2);setOrigin({label:'나비',preset:true,raw:sampleLogo});$('budget').value='auto';
   $('method').value='cut';$('palette').value='fixed';methodUI();$('autoFlow').checked=true;rebuild()
 };
 async function validateEntry(entry){
@@ -168,7 +177,7 @@ async function importScenes(files,replace=false,swapIndex=null){
   const serial=++fileSerial;
   if(!files.length)return;
   if(model?.flow){clearTimeout(timerID);looping=false}
-  $('running').textContent='모양을 읽고 있어요…';
+  setCopy('running',()=>tr('모양을 읽고 있어요…'));
   const results=[],errors=[];
   for(const f of files){
     if(serial!==fileSerial)return;
@@ -186,7 +195,7 @@ async function importScenes(files,replace=false,swapIndex=null){
       setOrigin(results.shift());starter=false;scenes=results;await rebuild()
     }else await appendScenes(results)
   }
-  if(!results.length){$('running').textContent='입력 확인';if(model?.flow)flowHUD()}
+  if(!results.length){setCopy('running',()=>tr('입력 확인'));if(model?.flow)flowHUD()}
   if(errors.length)notice(errors.join(' / '))
 }
 $('append').onchange=e=>{const files=Array.from(e.target.files);e.target.value='';importScenes(files)};
@@ -195,8 +204,8 @@ $('swapLabel').addEventListener('click',()=>playFlow(false));
 async function addLetters(e){
   e?.preventDefault();
   if($('addWord').disabled)return;
-  const id=++fileSerial,txt=$('wordStatus');
-  $('addWord').disabled=true;txt.textContent='글자 윤곽을 읽고 있어요…';
+  const id=++fileSerial;
+  $('addWord').disabled=true;setCopy('wordStatus',()=>tr('글자 윤곽을 읽고 있어요…'));
   notice('');
   try{
     const word=$('letters').value.trim();
@@ -207,14 +216,14 @@ async function addLetters(e){
     for(let s of words)entries.push(await validateEntry({label:s,raw:wordArt(s,$('typeface').value)}));
     if(id!==fileSerial||!freeMode)return;
     $('autoFlow').checked=false;playFlow(false);
-    txt.textContent='조각을 맞추고 있어요…';
+    setCopy('wordStatus',()=>tr('조각을 맞추고 있어요…'));
     await appendScenes(entries);
     if(id!==fileSerial)return;
-    if(!ready){txt.textContent=$('notice').textContent;return}
+    if(!ready){setCopy('wordStatus',dynamicWords.get('notice'));return}
 
-    txt.textContent='“'+word+'” 추가 완료 · '+entries.length+'개 장면';
+    const total=entries.length;setCopy('wordStatus',()=>tr('“{0}” 추가 완료 · {1}',word,sceneCount(total)));
     if($('letters').value.trim()===word)$('letters').value='';
-  }catch(e){txt.textContent=e.message;notice(e.message)}
+  }catch(e){setCopy('wordStatus',()=>messageFor(e.message));notice(e.message)}
   finally{$('addWord').disabled=false}
 }
 $('wordForm').onsubmit=addLetters;
@@ -238,8 +247,8 @@ for(let button of $('inputTabs').children){
   }
 }
 for(const item of gallery){
-  const b=el('button',{type:'button',title:item.label+' 추가'});
-  b.append(el('img',{src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.raw),width:42,height:32,alt:''}),el('span',{textContent:item.label}));
+  const b=el('button',{type:'button',title:tr('{0} 추가',displayName(item))});
+  b.append(el('img',{src:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(item.raw),width:42,height:32,alt:''}),el('span',{textContent:displayName(item)}));
   b.onclick=async()=>{try{await appendScenes([await validateEntry(item)])}catch(e){notice(e.message)}};
   $('picker').append(b)
 }
@@ -269,19 +278,18 @@ $('addSketch').onclick=async()=>{
   const surface=document.createElement('canvas');surface.width=pad.width;surface.height=pad.height;
   surface.getContext('2d').drawImage(pad,0,0);
   try{
-    await appendScenes([await validateEntry({label:'스케치 '+(++sketchID),raw:{surface}})]);
+    await appendScenes([await validateEntry({label:'스케치 '+(++sketchID),sketch:sketchID,raw:{surface}})]);
     strokes.length=0;drawPad()
   }catch(e){notice(e.message)}
 };
 $('trace').onchange=()=>paint();
 function methodUI(){
   const grid=$('method').value==='grid',joint=isRigidSolver();
-  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid();$('budgetName').textContent='조각 수';
+  $('oldopts').hidden=!grid;$('newopts').hidden=grid||joint&&!isSolid();
   $('jointstats').hidden=!joint;$('jointopts').hidden=$('method').value!=='joint';
   $('vopts').hidden=!isVoronoi();$('vtools').hidden=!isVoronoi()&&!isSolid();
   $('deep').parentNode.hidden=isSolid();
-  const note=$('methodNote');note.orig??=note.textContent;
-  note.textContent=isSolid()?'자동은 모든 윤곽을 채우는 배치 중 조각이 적은 쪽을 골라요. 곡선과 글자는 더 잘게 나뉠 수 있어요. 개수를 직접 지정하면 오차가 생길 수 있어요.':note.orig;
+  setCopy('methodNote',()=>tr(isSolid()?'자동은 모든 윤곽을 채우는 배치 중 조각이 적은 쪽을 골라요. 곡선과 글자는 더 잘게 나뉠 수 있어요. 개수를 직접 지정하면 오차가 생길 수 있어요.':'같은 조각을 이동하고 회전해요. 이음새를 맞추면서 두 윤곽이 조금 달라질 수 있어요. 글자가 흐트러지면 자동 비교를 선택하세요.'));
   const opt=$('budget').querySelector('[value="auto"]');
   if(isSolid()&&opt.hidden)$('budget').value='auto';
   opt.hidden=!isSolid();
@@ -312,7 +320,10 @@ $('hoverFlow').onchange=()=>{if(model?.flow)model.hover=$('hoverFlow').checked};
 $('hold').onchange=()=>{if(model?.flow){model.hold=Number($('hold').value);queueNext()}};
 window.addEventListener('pagehide',()=>{workerIdle?.terminate();workerIdle=null});
 warmSolid();
-setMode('forms')
+if(params.get('demo')==='spring'){
+  scenes=[springExample()];starter=false
+}
+setMode('forms');
 let faceID=0;
 $('fontFile').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;e.target.value='';

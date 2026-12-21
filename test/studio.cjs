@@ -3,9 +3,12 @@
 const {JSDOM}=require('jsdom'),{createCanvas,Image}=require('@napi-rs/canvas'),fs=require('fs'),assert=require('node:assert/strict');
 process.chdir(__dirname+'/..');
 const preview=process.env.PREVIEW;
-function boot(html){
+function boot(html,{locale='ko-KR',url='https://studio.example/',saved,blockStorage=false}={}){
   const blobs=new Map(),errors=[],downloads=[];
-  const doc=new JSDOM(html,{url:'https://studio.example/',pretendToBeVisual:true,runScripts:'dangerously',beforeParse(w){
+  const doc=new JSDOM(html,{url,pretendToBeVisual:true,runScripts:'dangerously',beforeParse(w){
+    Object.defineProperty(w.navigator,'language',{value:locale});
+    if(saved)w.localStorage.setItem('flutter-inlay.lang',saved);
+    if(blockStorage)Object.defineProperty(w,'localStorage',{get(){throw Error('No storage')}});
     if(process.env.PATHS)w.Path2D=require('@napi-rs/canvas').Path2D;
     w.matchMedia=()=>({matches:true});
     w.TextDecoder=TextDecoder;

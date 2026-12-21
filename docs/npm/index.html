@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flutter Inlay · React와 바닐라 JS로 만드는 SVG 애니메이션</title>
-<meta name="description" content="두 SVG를 이동과 회전만으로 재조립하는 웹 애니메이션을 직접 재생하고, React와 바닐라 JavaScript 예제 코드를 복사하세요.">
+<title data-ko="Flutter Inlay · React와 바닐라 JS로 만드는 SVG 애니메이션">Flutter Inlay · SVG animation for React and JavaScript</title>
+<meta name="description" content="Watch the pieces of one SVG slide and rotate to form another. Try the animation and copy the code for React, vanilla JavaScript or plain HTML." data-ko="두 SVG를 이동과 회전만으로 재조립하는 웹 애니메이션을 직접 재생하고, React와 바닐라 JavaScript 예제 코드를 복사하세요.">
 <meta name="theme-color" content="#f5f5f3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20aria-hidden%3D%22true%22%20width%3D%2234%22%20height%3D%2232%22%20viewBox%3D%220%200%2034%2032%22%3E%3Cpath%20fill%3D%22%23ff7b35%22%20d%3D%22M1%200L16%2016%202%2011ZM33%200L18%2016%2032%2011Z%22/%3E%3Cpath%20fill%3D%22%23f35624%22%20d%3D%22M2%2011L16%2016%207%2016ZM32%2011L18%2016%2027%2016Z%22/%3E%3Cpath%20fill%3D%22%23f47031%22%20d%3D%22M4%2019L16%2017%208%2030ZM30%2019L18%2017%2026%2030Z%22/%3E%3Cpath%20fill%3D%22%23cf3c1a%22%20d%3D%22M4%2019L16%2017%206%2024ZM30%2019L18%2017%2028%2024Z%22/%3E%3C/svg%3E">
 <style>
@@ -23,6 +23,9 @@ svg{flex-shrink:0;vertical-align:middle}
 header{background:white;border-bottom:1px solid var(--line)}
 nav,.brand,.btn,.playback,.heading,.choices,.actions,.downloads,.files,footer{display:flex;align-items:center}
 nav{height:70px;gap:24px;font-size:14px;font-weight:600}
+#language{display:flex;align-items:center;gap:6px;min-height:38px;white-space:nowrap}
+#language:hover span{text-decoration:underline;text-underline-offset:4px}
+footer .repo{display:none}
 .brand{margin-right:auto;gap:7px;letter-spacing:-.055em;font:720 21px/1.25 Inter,"Segoe UI",Arial,sans-serif;white-space:nowrap}
 .brand:hover,.btn:hover{text-decoration:none}
 .btn{font-size:13px;gap:7px;justify-content:center;min-height:38px;padding:7px 12px;border:1px solid var(--line);border-radius:9px;font-weight:600;white-space:nowrap;background:white}
@@ -32,6 +35,8 @@ nav{height:70px;gap:24px;font-size:14px;font-weight:600}
 .hero{display:grid;grid-template-columns:40% 60%;align-items:center;background:var(--stage);color:#fff;border-radius:22px;margin:clamp(18px,2.6vw,34px) auto 22px;padding:26px 2.5% 26px 4%;overflow:hidden}
 .eyebrow{font:600 13px/1.4 var(--mono);color:#ff9969;letter-spacing:.01em}
 h1{font-size:clamp(30px,3.9vw,50px);letter-spacing:-.067em;font-weight:720;line-height:1.16;margin:20px 0}
+html:lang(en){letter-spacing:-.012em;word-break:normal}
+html:lang(en) h1{letter-spacing:-.048em}
 .explain{color:#c3c6c5;font-size:clamp(14px,1.34vw,16px);line-height:1.7;max-width:23em}
 figure{min-width:0;position:relative}
 #hero{width:100%;aspect-ratio:960/470}
@@ -83,16 +88,26 @@ footer a{color:#242626;font-weight:600}
  .setup{grid-template-columns:1fr}
  footer{flex-wrap:wrap;gap:8px}
 }
+@media(max-width:455px){
+ nav .repo{display:none}
+ footer .repo{display:inline}
+ footer span{margin-right:auto}
+}
 @media(max-width:400px){
  .wrap{width:94%}
  nav{gap:11px;font-size:13px}
  nav .btn{padding-inline:9px}
- nav .btn svg{display:none}
+ nav .btn svg,#language svg{display:none}
  .choices button{padding-inline:7px;font-size:12px}
  .actions .btn{font-size:12px;padding-inline:8px;gap:4px}
  .files{gap:6px}
  pre{font-size:12px;padding:12px}
  section{padding:15px}
+}
+@media(max-width:340px){
+ nav{gap:7px}
+ .brand{font-size:16px}
+ nav .btn{padding-inline:7px}
 }
 </style>
 </head>
@@ -100,29 +115,30 @@ footer a{color:#242626;font-weight:600}
 <header>
 <nav class="wrap" aria-label="Flutter Inlay">
   <a class="brand" href="../" translate="no"><svg aria-hidden="true" width="34" height="32" viewBox="0 0 34 32"><path fill="#ff7b35" d="M1 0L16 16 2 11ZM33 0L18 16 32 11Z"/><path fill="#f35624" d="M2 11L16 16 7 16ZM32 11L18 16 27 16Z"/><path fill="#f47031" d="M4 19L16 17 8 30ZM30 19L18 17 26 30Z"/><path fill="#cf3c1a" d="M4 19L16 17 6 24ZM30 19L18 17 28 24Z"/></svg>Flutter Inlay</a>
-  <a href="https://github.com/dbwls99706/flutter-inlay">GitHub</a>
-  <a class="btn dark" href="../">편집기<svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+  <a class="repo" href="https://github.com/dbwls99706/flutter-inlay">GitHub</a>
+  <button id="language" type="button" lang="ko" translate="no"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg><span data-ko="English">한국어</span></button>
+  <a class="btn dark" href="../"><span data-ko="편집기">Editor</span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
 </nav>
 </header>
 <main class="wrap">
   <div class="hero">
     <div>
       <p class="eyebrow" translate="no">flutter-inlay · v0.1.0</p>
-      <h1>SVG 두 개로 만드는<br>로고 애니메이션</h1>
-      <p class="explain">시작과 끝 모양을 정하면 첫 그림을 자동으로 나눠요. 조각마다 모양을 유지한 채 움직이고 회전해 다음 그림을 완성해요.</p>
+      <h1><span data-ko="SVG 두 개로 만드는">Animate a logo</span><br><span data-ko="로고 애니메이션">with two SVGs</span></h1>
+      <p class="explain" data-ko="시작과 끝 모양을 정하면 첫 그림을 자동으로 나눠요. 조각마다 모양을 유지한 채 움직이고 회전해 다음 그림을 완성해요.">Inlay cuts the first SVG into pieces that slide and rotate to form the second. Drag the slider to follow a wingtip into the star.</p>
     </div>
-    <figure aria-label="두 SVG로 만든 애니메이션">
+    <figure aria-label="Animation from two SVGs" data-ko-label="두 SVG로 만든 애니메이션">
       <div id="hero"></div>
-      <p hidden id="fail" role="alert">미리보기를 열지 못했어요. <a href="./">다시 시도</a></p>
+      <p hidden id="fail" role="alert"><span data-ko="미리보기를 열지 못했어요.">The preview didn’t load.</span> <a href="./" data-ko="다시 시도">Try again</a></p>
       <figcaption class="playback">
-        <button id="play" type="button" disabled aria-label="재생">
+        <button id="play" type="button" disabled aria-label="Play">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
             <path id="triangle" d="M5 2.5 16 9 5 15.5Z"/>
             <path id="pause" hidden d="M4 3h3.5v12H4zM10.5 3H14v12h-3.5z"/>
           </svg>
         </button>
-        <input id="seek" type="range" min="0" max="1000" value="0" disabled aria-label="나비에서 별로 변하는 위치">
-        <output id="count">조각 계산 중…</output>
+        <input id="seek" type="range" min="0" max="1000" value="0" disabled aria-label="Animation progress from butterfly to star" data-ko-label="나비에서 별로 변하는 위치">
+        <output id="count">Cutting pieces…</output>
       </figcaption>
     </figure>
   </div>
@@ -130,12 +146,12 @@ footer a{color:#242626;font-weight:600}
     <section aria-labelledby="install">
       <div class="heading">
         <span aria-hidden="true" class="num">01</span>
-        <h2 id="install">패키지 설치</h2>
-        <button class="btn" type="button" data-copy="command" aria-label="설치 명령 복사"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg><span>복사</span></button>
+        <h2 id="install" data-ko="패키지 설치">Install the package</h2>
+        <button class="btn" type="button" data-copy="command" aria-label="Copy install command" data-ko-label="설치 명령 복사"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg><span role="status" data-status="copy">Copy</span></button>
       </div>
       <pre id="command"><code><strong>npm install</strong> https://dbwls99706.github.io/flutter-inlay/npm/flutter-inlay-0.1.0.tgz</code></pre>
-      <p class="hint">프로젝트 폴더에서 위 명령을 실행하세요. HTML에서 바로 쓸 때는 설치를 건너뛰세요.</p>
-      <p class="downloads">예제 SVG 두 개를 내려받아 사이트의 루트 경로에 두세요.</p>
+      <p class="hint" data-ko="프로젝트 폴더에서 위 명령을 실행하세요. HTML에서 바로 쓸 때는 설치를 건너뛰세요.">Run this command in your project folder. If you’re using plain HTML, skip the install.</p>
+      <p class="downloads" data-ko="예제 SVG 두 개를 내려받아 사이트의 루트 경로에 두세요.">To try the example, download both SVGs and put them at the root of your site.</p>
       <div class="files">
         <a href="./butterfly.svg" download class="btn"><img src="./butterfly.svg" alt="" width="24" height="24">butterfly.svg <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
         <a href="./spark.svg" download class="btn"><img src="./spark.svg" alt="" width="24" height="24">spark.svg <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
@@ -144,15 +160,15 @@ footer a{color:#242626;font-weight:600}
     <section aria-labelledby="embed">
       <div class="heading">
         <span aria-hidden="true" class="num">02</span>
-        <h2 id="embed">사이트에 넣기</h2>
+        <h2 id="embed" data-ko="사이트에 넣기">Add it to your site</h2>
       </div>
       <div class="actions">
-        <div class="choices" role="group" aria-label="예제 코드 선택">
+        <div class="choices" role="group" aria-label="Choose a code example" data-ko-label="예제 코드 선택">
           <button aria-pressed="true" type="button" data-example="react">React</button>
-          <button aria-pressed="false" type="button" data-example="vanilla">바닐라 JS</button>
+          <button aria-pressed="false" type="button" data-example="vanilla" data-ko="바닐라 JS">Vanilla JS</button>
           <button aria-pressed="false" type="button" data-example="html">HTML</button>
         </div>
-        <button class="btn" type="button" data-copy="example" aria-label="선택한 코드 복사"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg><span>복사</span></button>
+        <button class="btn" type="button" data-copy="example" aria-label="Copy selected code" data-ko-label="선택한 코드 복사"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg><span role="status" data-status="copy">Copy</span></button>
       </div>
       <div id="example">
         <pre id="react"><code><b>import</b> { Inlay } <b>from</b> <i>'flutter-inlay/react'</i>
@@ -176,20 +192,85 @@ footer a{color:#242626;font-weight:600}
   })
 &lt;/script&gt;</code></pre>
       </div>
-      <p class="hint" id="help">React 컴포넌트에서 두 파일 경로만 바꾸면 돼요.</p>
+      <p class="hint" id="help">Replace both file paths with your own SVG paths.</p>
     </section>
   </div>
 </main>
-<footer class="wrap"><span>Rattle · WebAssembly</span><a href="https://github.com/dbwls99706/flutter-inlay/blob/main/README.ko.md">한국어 가이드 ↗</a></footer>
+<footer class="wrap"><span>Rattle · WebAssembly</span><a class="repo" href="https://github.com/dbwls99706/flutter-inlay">GitHub</a><a id="guide" href="https://github.com/dbwls99706/flutter-inlay/blob/main/README.md" data-ko="한국어 가이드 ↗">Read the guide ↗</a></footer>
 <script type="module">
 const byId = id => document.getElementById(id)
 const play = byId('play')
 const slider = byId('seek')
-const tips = {
-  react: 'React 컴포넌트에서 두 파일 경로만 바꾸면 돼요.',
-  vanilla: '번들러가 있는 프로젝트에서 사용하세요. HTML에 <div id="hero"></div>를 먼저 추가하세요.',
-  html: '원하는 위치에 코드를 붙여 넣고 웹 서버에서 실행하세요.'
+const language = byId('language')
+const preference = 'flutter-inlay.lang'
+const messages = {
+  en: {
+    react: byId('help').textContent,
+    vanilla: 'Use this with a bundler. Add <div id="hero"></div> to your HTML before running the script.',
+    html: 'Paste this where you want the animation, then serve the page over HTTP or HTTPS.',
+    copy: 'Copy', copied: 'Copied', manual: 'Copy manually',
+    play: 'Play', pause: 'Pause', loading: 'Cutting pieces…', failed: 'Preview unavailable',
+    canvas: 'An orange butterfly breaks into triangles that form an eight-pointed star.',
+    pieces: n => n + (n === 1 ? ' piece' : ' pieces')
+  },
+  ko: {
+    react: 'React 컴포넌트에서 두 파일 경로만 바꾸면 돼요.',
+    vanilla: '번들러가 있는 프로젝트에서 사용하세요. HTML에 <div id="hero"></div>를 먼저 추가하세요.',
+    html: '원하는 위치에 코드를 붙여 넣고 웹 서버에서 실행하세요.',
+    copy: '복사', copied: '복사됨', manual: '직접 복사',
+    play: '재생', pause: '일시정지', loading: '조각 계산 중…', failed: '재생 오류',
+    canvas: '주황색 나비가 흩어져 팔각별로 모이는 애니메이션',
+    pieces: n => n + '조각'
+  }
 }
+const editorLinks = document.querySelectorAll('a[href="../"]')
+const labels = [...document.querySelectorAll('[data-ko],[data-ko-label]')].map(node => {
+  if (node.hasAttribute('data-ko-label')) {
+    const en = node.getAttribute('aria-label')
+    return lang => node.setAttribute('aria-label', lang === 'ko' ? node.dataset.koLabel : en)
+  }
+  const key = node.localName === 'meta' ? 'content' : 'textContent'
+  const en = node[key]
+  return lang => { node[key] = lang === 'ko' ? node.dataset.ko : en }
+})
+function initialLanguage() {
+  const query = new URLSearchParams(location.search).get('lang')
+  if (query === 'ko' || query === 'en') return query
+  try {
+    const saved = localStorage.getItem(preference)
+    if (saved === 'ko' || saved === 'en') return saved
+  } catch {}
+  return /^ko(?:-|$)/i.test(navigator.language) ? 'ko' : 'en'
+}
+let words, player, pieceCount, example = 'react'
+function updateCount() {
+  byId('count').textContent = !byId('fail').hidden ? words.failed :
+    pieceCount == null ? words.loading : words.pieces(pieceCount)
+}
+function setLanguage(lang) {
+  document.documentElement.lang = lang
+  words = messages[lang]
+  language.lang = lang === 'en' ? 'ko' : 'en'
+  for (const setLabel of labels) setLabel(lang)
+  for (const link of editorLinks) link.href = '../?lang=' + lang
+  byId('fail').querySelector('a').href = './?lang=' + lang
+  byId('guide').href = 'https://github.com/dbwls99706/flutter-inlay/blob/main/' +
+    (lang === 'ko' ? 'README.ko.md' : 'README.md')
+  byId('help').textContent = words[example]
+  for (const label of document.querySelectorAll('[data-status]')) label.textContent = words[label.dataset.status]
+  player?.canvas.setAttribute('aria-label', words.canvas)
+  play.setAttribute('aria-label', player?.playing ? words.pause : words.play)
+  updateCount()
+}
+language.onclick = () => {
+  const lang = language.lang
+  setLanguage(lang)
+  try { localStorage.setItem(preference, lang) } catch {}
+  const url = new URL(location.href)
+  url.searchParams.set('lang', lang)
+  try { history.replaceState(history.state, '', url) } catch {}
+}
+setLanguage(initialLanguage())
 for (const button of document.querySelectorAll('[data-example]')) {
   button.onclick = () => {
     for (const choice of document.querySelectorAll('[data-example]')) {
@@ -197,47 +278,52 @@ for (const button of document.querySelectorAll('[data-example]')) {
       choice.setAttribute('aria-pressed', String(active))
       byId(choice.dataset.example).hidden = !active
     }
-    byId('help').textContent = tips[button.dataset.example]
+    example = button.dataset.example
+    byId('help').textContent = words[example]
   }
 }
 for (const button of document.querySelectorAll('[data-copy]')) {
   const label = button.querySelector('span')
-  label.setAttribute('role', 'status')
+  function status(key) {
+    label.dataset.status = key
+    label.textContent = words[key]
+  }
   let timer
   button.onclick = async () => {
     const target = byId(button.dataset.copy)
     const code = target.querySelector('pre:not([hidden])') || target
     try {
       await navigator.clipboard.writeText(code.textContent)
-      label.textContent = '복사됨'
+      status('copied')
     } catch {
       const range = document.createRange()
       range.selectNodeContents(code)
       const selection = window.getSelection()
       selection.removeAllRanges()
       selection.addRange(range)
-      label.textContent = '직접 복사'
+      status('manual')
     }
     clearTimeout(timer)
-    timer = setTimeout(() => { label.textContent = '복사' }, 2200)
+    timer = setTimeout(() => status('copy'), 2200)
   }
 }
 
 async function preview() {
   const { createInlay } = await import('./v0.1.0/index.js')
-  const player = createInlay('#hero', {
+  player = createInlay('#hero', {
     from: './butterfly.svg', to: './spark.svg', background: 'transparent',
-    label: '주황색 나비가 흩어져 팔각별로 모이는 애니메이션'
+    label: words.canvas
   })
   await player.ready
-  byId('count').textContent = player.pieceCount + '조각'
+  pieceCount = player.pieceCount
+  updateCount()
   play.disabled = slider.disabled = false
   let frame, last, visible = true
   function sync() {
     cancelAnimationFrame(frame)
     const running = player.playing
     if (running !== last) {
-      play.setAttribute('aria-label', running ? '일시정지' : '재생')
+      play.setAttribute('aria-label', running ? words.pause : words.play)
       byId('triangle').toggleAttribute('hidden', running)
       byId('pause').toggleAttribute('hidden', !running)
       last = running
@@ -265,7 +351,7 @@ async function preview() {
 }
 preview().catch(error => {
   byId('fail').hidden = false
-  byId('count').textContent = '재생 오류'
+  updateCount()
   console.error(error)
 })
 </script>

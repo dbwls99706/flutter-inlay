@@ -74,7 +74,7 @@ const gallery=[
  ['음표',shape('M35 22L87 9V72A16 13 0 1 1 78 60V29L44 38V82A16 13 0 1 1 35 70Z','#ffa75f')],
  ['나비',sampleLogo],['돛단배',origami.boat],['고리',examples[4][1]],['파도',examples[3][1]],
  ['홈',shape(icons['홈'],'#829cf7')],['메일',shape(icons['메일'],'#ffab55')],['보내기',shape(icons['공유'],'#67dbb5')],['사람',shape(icons['사람'],'#ea7c65')],['팔각별',paperForm('spark')]
-].map(([label,raw])=>({label,raw}));
+].map(([label,raw])=>({label,raw,preset:true}));
 
 // A high-contrast preset uses exactly the same geometry as the fish.
 // Load it through pictureFor so the automatic mode sees real black pixels.

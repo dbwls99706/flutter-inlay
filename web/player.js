@@ -1,7 +1,10 @@
 const $=id=>document.getElementById(id);
 let model=null,state=0,raf=0,poses=[],from=[],isMoving=false,showPiece=false,selected=-1,started=0;
 const stage=$('stage'),canvas=$('picture'),cx=canvas.getContext('2d');
-function notice(msg){$('notice').textContent=msg}
+function notice(msg){
+  if(typeof setCopy==='function')setCopy('notice',()=>messageFor(msg));
+  else $('notice').textContent=tr(msg)
+}
 function rgba(t,i){
   let [s,r,g,b]=t,light=model.light;
   let l=.2126*r+.7152*g+.0722*b;
@@ -149,16 +152,16 @@ function tint(){
 function statusUI(){
   stage.classList.toggle('open',!!state);
   if(model.flow){flowHUD();return}
-  $('fold').textContent=state?'로고로 접기':'UI로 펼치기';
+  $('fold').textContent=state?tr('로고로 접기'):tr('UI로 펼치기');
   $('playbar').hidden=!(model.music&&state);
   $('targetBtns').hidden=!state;
   $('start').hidden=!!state;
   $('start').disabled=isMoving;
   const list=$('targetBtns').children;
-  if(model.music&&list[1])list[1].setAttribute('aria-label',active?'일시정지':'재생');
+  if(model.music&&list[1])list[1].setAttribute('aria-label',active?tr('일시정지'):tr('재생'));
   for(let j=0;j<list.length;j++){list[j].disabled=isMoving;list[j].setAttribute('aria-pressed',String(model.music?(active&&j===1):selected===j))}
-  $('feed').textContent=!state?'로고를 누르면 조각이 펼쳐집니다':model.music?('0'+(idx+1)+'  /  '+titles[idx]+(active?' · 재생 중':'')):selected>=0?model.buttons[selected].label+' 선택됨':model.buttons.map(x=>x.label).join('   ·   ');
-  $('phase').textContent=!state?'로고':model.music?'플레이어':'버튼';
+  $('feed').textContent=!state?tr('로고를 누르면 조각이 펼쳐집니다'):model.music?('0'+(idx+1)+'  /  '+tr(titles[idx])+(active?tr(' · 재생 중'):'')):selected>=0?tr('{0} 선택됨',model.buttons[selected].label):model.buttons.map(x=>x.label).join('   ·   ');
+  $('phase').textContent=!state?tr('로고'):model.music?tr('플레이어'):tr('버튼');
   if(model.music)timer()
 }
 function safeLink(value){
@@ -214,7 +217,7 @@ function mount(next){
   const px=canvas.clientWidth;
   const ratio=model.solid&&px?Math.max(1,Math.min(2,px*(window.devicePixelRatio||1)/model.width)):2;
   canvas.width=Math.round(ratio*model.width);canvas.height=Math.round(ratio*model.height);canvas.style.aspectRatio=model.width+'/'+model.height;
-  $('count').textContent=model.tiles.length.toLocaleString('ko-KR')+'조각';
+  $('count').textContent=pieceCount(model.tiles.length);
   $('targetBtns').replaceChildren();model.buttonsXY.forEach(([x,y,w,h],j)=>{
     let b=document.createElement('button');b.type='button';b.setAttribute('aria-label',model.buttons[j].label);b.title=model.buttons[j].label;
     Object.assign(b.style,{left:(x-w/2)*100/model.width+'%',top:(y-h/2)*100/model.height+'%',width:w*100/model.width+'%',height:h*100/model.height+'%'});

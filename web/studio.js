@@ -1,4 +1,5 @@
-const liveHTML=$('live').innerHTML, savedConfigs=Object.fromEntries(Object.entries(presetLists).map(([k,v])=>[k,v.map(pickConfig)]));
+let originPreset=true,originSketch=null;
+const savedConfigs=Object.fromEntries(Object.entries(presetLists).map(([k,v])=>[k,v.map(pickConfig)]));
 let kind='music',logo=sampleLogo,filename='나비.svg',bgKey='auto',sequence=0,ready=false,logoVersion=0;
 let compiled,itemCache=new Map(),bitmaps=new WeakMap();
 let freeMode=true,scenes=[gallery.at(-1)],starter=true,editIndex=0;
@@ -97,9 +98,9 @@ function resolveBackground(){
   if(hex){hex.value=resolved.toUpperCase();hex.removeAttribute('aria-invalid')}
   if(label){
     const low=bgKey!=='auto'&&!['amber','mono','auto'].includes(style)&&arts.some(art=>contrastCost(art.mask,resolved).low>.2);
-    label.textContent=low?'대비 낮음':bgKey==='auto'?'자동':'직접 지정';
+    label.textContent=tr(low?'대비 낮음':bgKey==='auto'?'자동':'직접 지정');
     label.dataset.warning=String(low);
-    label.title=low?'원본과 비슷한 배경이에요. 자동을 선택하면 잘 보이는 배경으로 바뀌어요.':''
+    label.title=low?tr('원본과 비슷한 배경이에요. 자동을 선택하면 잘 보이는 배경으로 바뀌어요.'):''
   }
   return {bg:resolved,light}
 }
@@ -113,7 +114,10 @@ function appearance(){
 }
 function restyle(){if(model){Object.assign(model,appearance());tint()}}
 function enable(on){ready=on;$('save').disabled=$('vector').disabled=!on;window.studioReady?.()}
-function meta(){return config().map((entry,j)=>({label:entry.label.trim()||'버튼 '+(j+1),url:safeLink(entry.url)}))}
+function buttonName(entry){
+  return entry.customName||entry.raw?entry.label:tr(entry.icon)
+}
+function meta(){return config().map((entry,j)=>({label:buttonName(entry).trim()||tr('버튼 {0}',j+1),url:safeLink(entry.url)}))}
 function refreshLinks(){
   if(!ready||freeMode)return;
   try{
@@ -123,14 +127,14 @@ function refreshLinks(){
   }catch(e){notice(e.message);$('save').disabled=true;model.buttons.forEach((entry,j)=>{entry.url=''})}
 }
 async function assembleUI(unfold=false){
-  cancelSearch?.();const ticket=++sequence;enable(false);notice('');$('running').textContent='계산 중…';
+  cancelSearch?.();const ticket=++sequence;enable(false);notice('');setCopy('running',()=>tr('계산 중…'));
   const music=kind==='music',slots=config().length;
   try{
     const art=await pictureFor(logo,$('strip').checked);
     if(ticket!==sequence)return;
     bgArt=[art];
     $('thumb').style.setProperty('--thumb-bg',suggestedBackground(bgArt));
-    $('thumb').src=art.preview;$('filename').textContent=filename;
+    $('thumb').src=art.preview;showFilename();
     flag('samples','index',String(examples.findIndex(x=>x[1]===logo)));
     if(freeMode){await assembleSequence(art,ticket,unfold);return}
     const iconsToDraw=config().map(o=>o.raw||symbolSvg(o.icon));
@@ -145,7 +149,7 @@ async function assembleUI(unfold=false){
       compiled=await WebAssembly.compile(bytes)
     }
     if(ticket!==sequence)return;
-    const buttonList=config().map(o=>({label:o.label,url:''})),axis=music?'row':$('axis').value;
+    const buttonList=config().map(o=>({label:buttonName(o),url:''})),axis=music?'row':$('axis').value;
     let next;
     if($('method').value==='grid'){
       const input=inputBytes([art,...targets].map(x=>x.mask),slots,Number($('quality').value),Number($('block').value));
@@ -166,44 +170,47 @@ async function assembleUI(unfold=false){
       }
     }
     mount({...next,...appearance()});enable(true);refreshLinks();placementMode();
-    $('running').textContent=!next.outline?'Rattle · 모자이크':next.exact?'Rattle · 합동 조각':next.rigid?'Rattle · 이동과 회전':'Rattle · 윤곽 맞춤';
-    $('explain').textContent=!next.outline?'기존 격자 방식으로 잘게 나눠요.':(next.traced?'렌더링 윤곽 추출':'SVG 경로 분석')+' · '+next.original+'개 영역 → '+next.tiles.length+'조각. '+(next.exact?'같은 조각을 회전하고 옮겨 두 모양을 완성해요.':next.rigid?'목표 면적을 약 '+next.coverage+'% 덮어요. 틈이나 겹침이 생길 수 있어요.':'버튼 모양에 맞춰 각 조각의 윤곽도 변해요.');
+    setCopy('running',()=>'Rattle · '+tr(!next.outline?'모자이크':next.exact?'합동 조각':next.rigid?'이동과 회전':'윤곽 맞춤'));
+    setCopy('explain',()=>!next.outline?tr('기존 격자 방식으로 잘게 나눠요.'):
+      tr(next.traced?'렌더링 윤곽 추출':'SVG 경로 분석')+' · '+(next.original===1?tr('1개 영역'):tr('{0}개 영역',next.original))+
+      ' → '+pieceCount(next.tiles.length)+'. '+(next.exact?tr('같은 조각을 회전하고 옮겨 두 모양을 완성해요.'):
+        next.rigid?tr('목표 면적을 약 {0}% 덮어요. 틈이나 겹침이 생길 수 있어요.',next.coverage):tr('버튼 모양에 맞춰 각 조각의 윤곽도 변해요.')));
     if(unfold)switchState(1)
   }catch(e){
     if(ticket!==sequence)return;
     $('live').classList.remove('loading');
-    $('running').textContent='입력 확인';notice((e.message||String(e))+(model?' 이전 결과를 표시하고 있어요.':''))
+    setCopy('running',()=>tr('입력 확인'));notice((e.message||String(e))+(model?' 이전 결과를 표시하고 있어요.':''))
   }
 }
 function el(tag,props={}){return Object.assign(document.createElement(tag),props)}
 function editor(){
   flag('types','type',kind);$('edit').replaceChildren();const music=kind==='music';
   $('custombar').hidden=music;$('plus').disabled=config().length>=5;
-  $('help').textContent=music?'로고를 펼친 뒤 가운데 버튼을 눌러 보세요. 이전 곡과 다음 곡, 재생과 일시정지가 동작해요.':'버튼 1~5개를 만들 수 있어요. 모양을 고르거나 각 버튼에 SVG를 넣어 보세요. 주소를 비우면 선택 상태만 바뀌어요.';
+  $('help').textContent=tr(music?'로고를 펼친 뒤 가운데 버튼을 눌러 보세요. 이전 곡과 다음 곡, 재생과 일시정지가 동작해요.':'버튼 1~5개를 만들 수 있어요. 모양을 고르거나 각 버튼에 SVG를 넣어 보세요. 주소를 비우면 선택 상태만 바뀌어요.');
   if(music)return;
   config().forEach((entry,j)=>{
     const row=el('div',{className:'editor'}),top=el('div'),bottom=el('div');
-    const sel=el('select');sel.setAttribute('aria-label',(j+1)+'번 버튼 모양');
-    if(entry.raw)sel.add(new Option('내 SVG','file',true,true));
-    for(const k of Object.keys(icons))sel.add(new Option(k,k,false,!entry.raw&&entry.icon===k));
-    sel.onchange=()=>{if(sel.value==='file')return;if(entry.label===entry.icon||!entry.label||entry.label===entry.filename)entry.label=sel.value;entry.icon=sel.value;entry.raw=null;editor();assembleUI(true)};
-    let file=el('input',{type:'file',accept:'.svg,image/svg+xml'}),wrap=el('label',{className:'filebtn',textContent:entry.raw?entry.filename:'SVG 넣기'});
-    wrap.title=entry.filename||'버튼에 사용할 SVG 선택';wrap.append(file);
+    const sel=el('select');sel.setAttribute('aria-label',tr('{0}번 버튼 모양',j+1));
+    if(entry.raw)sel.add(new Option(tr('내 SVG'),'file',true,true));
+    for(const k of Object.keys(icons))sel.add(new Option(tr(k),k,false,!entry.raw&&entry.icon===k));
+    sel.onchange=()=>{if(sel.value==='file')return;if(!entry.customName||!entry.label){entry.label=sel.value;entry.customName=false}entry.icon=sel.value;entry.raw=null;editor();assembleUI(true)};
+    let file=el('input',{type:'file',accept:'.svg,image/svg+xml'}),wrap=el('label',{className:'filebtn',textContent:entry.raw?entry.filename:tr('SVG 넣기')});
+    wrap.title=entry.filename||tr('버튼에 사용할 SVG 선택');wrap.append(file);
     file.onchange=async()=>{
       const choice=file.files[0];if(!choice)return;file.value='';
       const version=entry.version=1+(entry.version||0);
       try{
         const raw=await readSvg(choice);await pictureFor(raw);
         if(!config().includes(entry)||version!==entry.version||!row.isConnected)return;
-        if(entry.label===entry.icon||entry.label===entry.filename||!entry.label)entry.label=choice.name.replace(/\.svg$/i,'').slice(0,38);
+        if(!entry.customName||!entry.label)entry.label=choice.name.replace(/\.svg$/i,'').slice(0,38);
         entry.raw=raw;entry.filename=choice.name;editor();assembleUI(true)
       }catch(e){notice(e.message)}
     };
-    let del=el('button',{textContent:'×',disabled:config().length===1,title:'버튼 삭제'});
+    let del=el('button',{textContent:'×',disabled:config().length===1,title:tr('버튼 삭제')});
     del.onclick=()=>{placements.delete(kind);config().splice(j,1);editor();assembleUI(true)};
-    let name=el('input',{type:'text',value:entry.label,maxLength:40,placeholder:'예시) 홈…',autocomplete:'off'}),url=el('input',{type:'text',value:entry.url,placeholder:'https://…',autocomplete:'off',spellcheck:false,maxLength:2048});
-    name.setAttribute('aria-label',(j+1)+'번 버튼 이름');url.setAttribute('aria-label',(j+1)+'번 버튼 주소');
-    name.oninput=()=>{entry.label=name.value;refreshLinks()};
+    let name=el('input',{type:'text',value:buttonName(entry),maxLength:40,placeholder:tr('예시) 홈…'),autocomplete:'off'}),url=el('input',{type:'text',value:entry.url,placeholder:'https://…',autocomplete:'off',spellcheck:false,maxLength:2048});
+    name.setAttribute('aria-label',tr('{0}번 버튼 이름',j+1));url.setAttribute('aria-label',tr('{0}번 버튼 주소',j+1));
+    name.oninput=()=>{entry.customName=true;entry.label=name.value;refreshLinks()};
     url.oninput=()=>{entry.url=url.value;refreshLinks()};
     top.append(sel,wrap,del);bottom.append(name,url);row.append(top,bottom);$('edit').append(row)
   })
@@ -222,7 +229,7 @@ async function loadLogo(file){
     }
     if(token!==logoVersion)return;
     if(freeMode&&starter){starter=false;scenes=[]}
-    logo=raw;filename=file.name;$('strip').checked=false;
+    logo=raw;originPreset=false;originSketch=null;filename=file.name;$('strip').checked=false;
     await assembleUI();if(innerWidth<781)$('live').scrollIntoView({block:'nearest'})
   }catch(e){if(token===logoVersion)notice(e.message)}
 }
@@ -244,7 +251,7 @@ for(let ev of ['dragover','drop'])window.addEventListener(ev,e=>{
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('over')});
 for(const [i,[name,svg]] of examples.entries()){
   const b=el('button',{textContent:name});b.dataset.index=i;
-  b.onclick=()=>{logoVersion++;logo=svg;filename=name+'.svg';if($('budget').value!=='auto')$('budget').value=i===1?'12':'24';$('strip').checked=false;assembleUI()};$('samples').append(b)
+  b.onclick=()=>{logoVersion++;logo=svg;originPreset=true;originSketch=null;filename=name+'.svg';if($('budget').value!=='auto')$('budget').value=i===1?'12':'24';$('strip').checked=false;assembleUI()};$('samples').append(b)
 }
 for(let b of $('types').children)b.onclick=()=>{kind=b.dataset.type;editor();assembleUI(true)};
 for(const b of bgChoices){
@@ -288,13 +295,13 @@ for(let id of ['quality','block','strip','budget','goal','limit','deep'])$(id).o
 for(let id of ['palette','speed','gaps'])$(id).onchange=restyle;
 function download(data,type,ext){
   const href=URL.createObjectURL(new Blob([data],{type}));
-  let link=el('a',{href,download:'Flutter_'+filename.replace(/\.svg$/i,'').replace(/[^\w가-힣.-]/g,'_').slice(0,64)+ext});
+  let link=el('a',{href,download:'Flutter_'+$('filename').textContent.replace(/\.svg$/i,'').replace(/[^\w가-힣.-]/g,'_').slice(0,64)+ext});
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000)
 }
 function widget(){
   const data=JSON.stringify({...model,surface:undefined,surfaces:undefined,colors:undefined,buttons:model.flow?[]:meta()}).replaceAll('<','\\u003c');
   const mode=$('compact').checked?' compact':'';
-  return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flutter</title><style>'+$('coreStyle').textContent+'</style></head><body class="standalone'+mode+'"><main id="live">'+liveHTML+'</main><script>\n'+$('playScript').textContent+'\nmount('+data+');\n<\/script></body></html>'
+  return '<!doctype html><html lang="'+document.documentElement.lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flutter</title><style>'+$('coreStyle').textContent+'</style></head><body class="standalone'+mode+'"><main id="live">'+initialStage.innerHTML+'</main><script>\n'+$('playScript').textContent+'\nmount('+data+');\n<\/script></body></html>'
 }
 function vector(){
   const f=n=>Number(n.toFixed(model.solid?9:4));

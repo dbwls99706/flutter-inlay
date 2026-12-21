@@ -34,7 +34,7 @@
   }
   for(const b of $('samples').children){
     const [name,svg]=examples[+b.dataset.index];
-    b.setAttribute('aria-label',name);b.title=name;
+    b.setAttribute('aria-label',tr(name));b.title=tr(name);
     const pic=document.createElement('img');pic.width=30;pic.height=25;pic.alt='';
     pic.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     b.replaceChildren(pic)
@@ -49,13 +49,13 @@
   const toast=$('toast');
   let timeout;
   function message(s){
-    clearTimeout(timeout);toast.textContent=s;toast.hidden=false;
+    clearTimeout(timeout);setCopy('toast',()=>messageFor(s));toast.hidden=false;
     timeout=setTimeout(()=>{toast.hidden=true},2800)
   }
   function toggleZoom(){
     const z=document.body.classList.toggle('zoom'),btn=$('expand');
     btn.setAttribute('aria-pressed',String(z));
-    btn.title=z?'확대 종료 (Esc)':'미리보기 확대';
+    btn.title=tr(z?'확대 종료 (Esc)':'미리보기 확대');
     btn.setAttribute('aria-label',btn.title);
     for(let n of document.querySelectorAll('header,aside,footer,#forms,.skip'))n.inert=z;
     if(model){
@@ -93,7 +93,7 @@
   window.studioReady=()=>{
     const can=!!(ready&&model?.flow&&model.solid&&model.names.length>1);
     $('animated').disabled=!can;
-    $('exportHelp').textContent=can?'SVG에 원본 무늬를 PNG로 포함할 수 있어요.':'애니메이션 SVG는 자유 변신에서 이동과 회전을 선택하고 모양을 2개 이상 넣어 주세요.';
+    setCopy('exportHelp',()=>tr(can?'SVG에 원본 무늬를 PNG로 포함할 수 있어요.':'애니메이션 SVG는 자유 변신에서 이동과 회전을 선택하고 모양을 2개 이상 넣어 주세요.'));
     if(!ready||!model?.flow)return;
     const now=snapshot();
     if(last&&!applying&&!same(now,last)){

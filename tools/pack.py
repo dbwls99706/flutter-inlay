@@ -17,7 +17,7 @@ def sub(m):
     if key=='wasm':return b64encode(Path('dist/fold.wasm').read_bytes()).decode()
     if key=='notices':return escape(license_file.read_text()+Path('licenses/geometry.txt').read_text())
     return (Path('web')/key).read_text()
-bundle = re.sub(r'@@([\w.]+)@@',sub,Path('web/studio.html').read_text())
+bundle = re.sub(r'@@([\w.-]+)@@',sub,Path('web/studio.html').read_text())
 Path("docs").mkdir(exist_ok=True)
 for name in ["Flutter_Inlay.html", "docs/index.html"]:
     Path(name).write_text(bundle, encoding="utf-8")

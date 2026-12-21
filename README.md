@@ -18,7 +18,11 @@ A browser editor for turning your artwork into shapes, words and interactive but
 
 Inlay cuts one set of pieces for the whole sequence. In the default mode each piece keeps its outline as it moves and rotates. Scrub the timeline and follow a single triangle from one wing to the tip of the star.
 
+[Turn the butterfly into 봄](https://dbwls99706.github.io/flutter-inlay/?lang=en&demo=spring), the Korean word for spring. Try **24** under **Pieces**, then switch back to **Auto · precise**. Watch the left end of the middle stroke as the pieces settle.
+
 The [editor](https://dbwls99706.github.io/flutter-inlay/) runs in your browser. Your artwork and fonts stay on your device. To work offline, [download the single HTML file](https://github.com/dbwls99706/flutter-inlay/raw/refs/heads/main/docs/index.html) and open it in a browser.
+
+The editor and the React and JavaScript guide open in Korean if your browser language is Korean and in English otherwise. Select **English** or **한국어** at the top right to switch. Both pages remember your choice if your browser allows local storage. To share a specific language, add `?lang=en` or `?lang=ko` to either page’s URL.
 
 ## Two SVGs on your own site
 
@@ -87,27 +91,27 @@ The player loads its solver on demand and renders into a responsive canvas. It p
 
 | Try | In the editor |
 | --- | --- |
-| Follow one piece | Open **예제 → 팔각별**, turn on **조각 추적** and drag the timeline. Use **펼쳐 보기** to stop mid-flight. |
-| Test a black logo | Pick the black fish under **시작 모양**. With **배경 → 자동**, the canvas turns ivory and the fish stays black. |
-| Assemble a word | Choose **예제 → 고딕 봄** or type into **다음 모양 → 글자**. Press <kbd>Enter</kbd> to add a scene. |
-| Use your own artwork | Drop two SVG files into **시작 모양** together. Add another file, a sketch or text under **다음 모양**. |
+| Follow one piece | Open **Examples → Eight-pointed star**, turn on **Track pieces** and drag the timeline. Choose **Spread out** to pause mid-flight. |
+| Test a black logo | Pick the black fish under **Starting shape**. With **Background → Auto**, the canvas turns ivory and the fish stays black. |
+| Assemble a word | Choose **Examples → Spring (봄)**. To try your own word, type it under **Next shape → Text** and press <kbd>Enter</kbd>. |
+| Use your own artwork | Drop two SVG files into **Starting shape** together. Add another file, a sketch or text under **Next shape**. |
 
-Start with [BlackFish.svg](./examples/BlackFish.svg) and [Heart.svg](./examples/Heart.svg) or browse the [sample files](./examples/). SVG, PNG and WebP inputs work best with a transparent background. For a solid margin, try **단색 배경 제거**.
+Start with [BlackFish.svg](./examples/BlackFish.svg) and [Heart.svg](./examples/Heart.svg) or browse the [sample files](./examples/). SVG, PNG and WebP inputs work best with a transparent background. For a solid margin, try **Remove solid background**.
 
 ### Keep the ink, choose the paper
 
-With **원본 색·무늬** selected, every piece carries its source texture. **자동** samples the visible pixels, accounts for transparency and scores three backgrounds by contrast. A dark logo gets a light canvas. For mixed black and white artwork, gray can keep both visible.
+With **Original texture** selected, every piece keeps its original colors and patterns. **Auto** samples the visible pixels, accounts for transparency and scores three backgrounds by contrast. A dark logo gets a light canvas. For mixed black and white artwork, gray can keep both visible.
 
-Pick a swatch, open the color picker or paste a hex value to lock the background while changing artwork. **대비 낮음** flags a low-contrast choice. Press **자동** to resume automatic selection. Switch to **장면별 색상** if you want the colors to change between scenes.
+Pick a swatch, open the color picker or paste a hex value to keep the same background when you change artwork. If you see **Low contrast**, try **Auto** to let the editor pick a background. Switch to **By scene** if you want the colors to change between scenes.
 
 ## Put it on a website
 
-Open **내보내기** and choose an output.
+Open **Export** and choose a format.
 
 | File | Use it for | What's inside |
 | --- | --- | --- |
-| [Animated SVG](./docs/motion.svg) | A looping logo or hero | Script-free SVG transform animation. Choose **자유 변신 → 이동과 회전** with at least two scenes. |
-| Current scene SVG | A still illustration | Piece outlines and the current pose. Both SVG formats are transparent unless you check **SVG에 배경 포함**. Textures may be embedded as PNG. |
+| [Animated SVG](./docs/motion.svg) | A looping logo or hero | Script-free SVG transform animation. In **Shapes** mode, set **Method** to **Move and rotate** and use at least two scenes. |
+| Current scene as SVG | A still illustration | Piece outlines and the current pose. Both SVG formats are transparent unless you check **Include background in SVG**. Textures may be embedded as PNG. |
 | [HTML widget](./examples/Showcase.html) | A clickable animation or button UI | A self-contained player with the selected background and optional playback controls. |
 
 For a landing page, save a still at the first scene and an animation. Serve both files alongside your page. This example keeps the still for visitors who prefer reduced motion.

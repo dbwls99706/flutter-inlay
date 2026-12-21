@@ -44,6 +44,7 @@ def main():
     run(node, "test/color.cjs")
     run(node, "test/animated.cjs")
     run(node, "test/editor.cjs")
+    run(node, "test/language.cjs")
     if not args.quick:
         run(node, "test/flight.cjs")
         with tempfile.TemporaryDirectory(prefix="inlay-") as tmp:
